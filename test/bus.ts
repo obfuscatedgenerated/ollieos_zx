@@ -1,4 +1,5 @@
 import {Bus} from "../src/z80/bus";
+import {to_uint8, uint8} from "../src/types";
 
 export type PortAccess = [address: number, value: number, direction: "r" | "w"];
 
@@ -26,8 +27,8 @@ export class TestBus implements Bus {
         }
     }
 
-    read_memory(address: number): number {
-        return this.#memory[address & 0xFFFF];
+    read_memory(address: number): uint8 {
+        return to_uint8(this.#memory[address & 0xFFFF]);
     }
 
     write_memory(address: number, value: number): void {
@@ -35,9 +36,9 @@ export class TestBus implements Bus {
         this.#memory[address & 0xFFFF] = value;
     }
 
-    read_port(address: number): number {
+    read_port(address: number): uint8 {
         const expected = this.#expected_ports[this.#port_accesses.length];
-        const value = expected?.[2] === "r" ? expected[1] : 0xFF;
+        const value = to_uint8(expected?.[2] === "r" ? expected[1] : 0xFF);
 
         this.#port_accesses.push([address & 0xFFFF, value, "r"]);
         return value;

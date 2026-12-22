@@ -1,5 +1,7 @@
 // connects the z80 core to the tests. this is the only test file that knows about the core
 import type { TestBus } from "./bus";
+import {create_state} from "../src/z80/state";
+import {step} from "../src/z80/cpu";
 
 /**
  * Registers as the test data names them. Names ending in _ are the shadow pairs, as 16 bit values.
@@ -40,6 +42,14 @@ export interface TestCpu {
 }
 
 export const create_cpu = (bus: TestBus): TestCpu => {
-    // TODO: create the core with this bus, and return an object that maps its registers to CpuState
-    throw new Error("The CPU isn't connected yet. Fill in create_cpu in test/cpu.ts.");
+    const state = create_state();
+    const cpu_bus = bus;
+
+    return {
+        load_state: (initial) => {
+            Object.assign(state, initial);
+        },
+        step: () => step(state, cpu_bus),
+        save_state: () => state,
+    };
 };
