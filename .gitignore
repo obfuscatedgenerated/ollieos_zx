@@ -1,5 +1,6 @@
 /dist/
 /maps/
 /node_modules/
+/test/data/
 .idea/
 *.iml

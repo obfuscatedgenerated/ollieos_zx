@@ -7,8 +7,7 @@ const pkgbuild = require("ollieos_pkgbuild");
 // key: the name of the program
 // value: the path to the entry point
 const programs = {
-    "hwpkg": "./src/index.ts",
-    // "hwpkg2": "./src/index.ts",
+    "zx": "./src/index.ts",
 };
 
 // EDIT THIS ARRAY TO ADD DEPENDENCIES FOR THE VERSION CURRENTLY BEING BUILT
@@ -25,7 +24,6 @@ const externals = {};
 
 // EDIT THIS ARRAY TO DEFINE ADDITIONAL FILES TO BE INCLUDED IN THE PACKAGE
 const additional_files = [
-    "./src/test.txt"
     // "./path/to/file.txt",
     // {local_path: "./path/to/file.txt", pkg_path: "custom_name.txt"},
     // {local_path: "./path/to/image.png", pkg_path: "images/image.png", binary: true}

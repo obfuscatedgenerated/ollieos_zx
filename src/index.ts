@@ -1,8 +1,8 @@
 import type { Program } from "ollieos/types";
 
 export default {
-    name: "hwpkg",
-    description: "Says hello to the world!",
+    name: "zx",
+    description: "ZX Spectrum emulator",
     usage_suffix: "",
     arg_descriptions: {},
     compat: "3.0.0",
@@ -10,7 +10,7 @@ export default {
         // extract from data to make code less verbose
         const { term } = data;
 
-        term.writeln("hello package!");
+        term.writeln("Nothing to run yet");
 
         return 0;
     }
