@@ -2,6 +2,9 @@ import {Z80State} from "../state";
 import {Bus} from "../bus";
 import {uint8} from "../../types";
 
+// runs one instruction and returns the clock cycles it took
+// each opcode fetch is 4, each other byte read or written is 3, plus any extra internal cycles
+// e.g. LD B,C = 4, LD B,(HL) = 4 + 3, LD (HL),n = 4 + 3 + 3
 export type OpHandler = (state: Z80State, bus: Bus, opcode: uint8) => number;
 
 const str_opcode = (opcode: number) => opcode.toString(16).toUpperCase().padStart(2, "0");

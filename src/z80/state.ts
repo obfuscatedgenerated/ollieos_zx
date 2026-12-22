@@ -1,4 +1,4 @@
-import type {uint16, uint8} from "../types";
+import {to_uint16, to_uint8, uint16, uint8} from "../types";
 
 // runs an instruction supplied by the interrupting device (always RST 38 on a spectrum, so same as fixed)
 export const IM_DEVICE = 0;
@@ -79,24 +79,24 @@ export interface Z80State {
 }
 
 export const create_state = (): Z80State => ({
-    a: 0,
-    f: 0,
-    b: 0,
-    c: 0,
-    d: 0,
-    e: 0,
-    h: 0,
-    l: 0,
-    ix: 0,
-    iy: 0,
-    sp: 0,
-    pc: 0,
-    af_: 0,
-    bc_: 0,
-    de_: 0,
-    hl_: 0,
-    i: 0,
-    r: 0,
+    a: to_uint8(0),
+    f: to_uint8(0),
+    b: to_uint8(0),
+    c: to_uint8(0),
+    d: to_uint8(0),
+    e: to_uint8(0),
+    h: to_uint8(0),
+    l: to_uint8(0),
+    ix: to_uint16(0),
+    iy: to_uint16(0),
+    sp: to_uint16(0),
+    pc: to_uint16(0),
+    af_: to_uint16(0),
+    bc_: to_uint16(0),
+    de_: to_uint16(0),
+    hl_: to_uint16(0),
+    i: to_uint8(0),
+    r: to_uint8(0),
     im: IM_DEVICE,
     iff1: 0,
     iff2: 0,
