@@ -1,5 +1,4 @@
-export type uint8 = number;
-export type uint16 = number;
+import type {uint16, uint8} from "../types";
 
 // runs an instruction supplied by the interrupting device (always RST 38 on a spectrum, so same as fixed)
 export const IM_DEVICE = 0;

@@ -1,9 +1,11 @@
+import {Bus} from "../src/z80/bus";
+
 export type PortAccess = [address: number, value: number, direction: "r" | "w"];
 
 /**
  * 64 KB of writable memory, and ports that replay the values a test expects.
  */
-export class TestBus {
+export class TestBus implements Bus {
     readonly #memory = new Uint8Array(0x10000);
     readonly #touched = new Set<number>();
     #expected_ports: PortAccess[] = [];
