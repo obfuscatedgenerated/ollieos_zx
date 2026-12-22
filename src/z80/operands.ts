@@ -1,4 +1,4 @@
-import {to_uint16, uint8} from "../types";
+import {to_uint16, to_uint8, uint16, uint8} from "../types";
 import {Z80State} from "./state";
 import {Bus} from "./bus";
 
@@ -38,3 +38,28 @@ export const get_high_index = (opcode: number): number => (opcode >> 3) & 7;
 
 // bits 0-2 of the opcode, usually the source
 export const get_low_index = (opcode: number): number => opcode & 7;
+
+// pairs encoded as a 2-bit index in the opcode (BC, DE, HL)
+
+export const get_pair = (state: Z80State, index: number): uint16 => {
+    switch (index) {
+        case 0: return to_uint16((state.b << 8) | state.c);
+        case 1: return to_uint16((state.d << 8) | state.e);
+        case 2: return to_uint16((state.h << 8) | state.l);
+        case 3: return state.sp;
+        default: throw new Error(`Invalid pair index ${index}`);
+    }
+};
+
+export const set_pair = (state: Z80State, index: number, value: uint16): void => {
+    switch (index) {
+        case 0: state.b = to_uint8(value >> 8); state.c = to_uint8(value); break;
+        case 1: state.d = to_uint8(value >> 8); state.e = to_uint8(value); break;
+        case 2: state.h = to_uint8(value >> 8); state.l = to_uint8(value); break;
+        case 3: state.sp = value; break;
+        default: throw new Error(`Invalid pair index ${index}`);
+    }
+};
+
+// bits 4-5 of the opcode
+export const get_pair_index = (opcode: number): number => (opcode >> 4) & 3;
