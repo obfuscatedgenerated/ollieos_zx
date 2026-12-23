@@ -3,6 +3,8 @@ import {SpectrumBus} from "./bus";
 import {load_sna} from "./snapshot";
 import {CYCLES_PER_FRAME} from "./consts";
 import {Beeper} from "./beeper";
+import {Tape} from "./tape";
+import {load_next_block, LOAD_ROUTINE} from "./tape_loader";
 
 // how long the interrupt signal stays on at the start of a frame
 const INTERRUPT_CYCLES = 32;
@@ -11,6 +13,8 @@ export class ZXSpectrum {
     readonly #state = create_state();
     readonly #bus: SpectrumBus;
     readonly #beeper = new Beeper();
+
+    #tape: Tape | null = null;
 
     #extra_cycles = 0;
     #frame_count = 0;
@@ -29,6 +33,10 @@ export class ZXSpectrum {
                 taken += interrupt(this.#state, this.#bus);
             }
 
+            if (this.#state.pc === LOAD_ROUTINE && this.#tape?.has_more()) {
+                load_next_block(this.#state, this.#bus, this.#tape);
+            }
+
             taken += step(this.#state, this.#bus);
             cycles += taken;
 
@@ -42,6 +50,14 @@ export class ZXSpectrum {
     load_snapshot(file: Uint8Array) {
         load_sna(file, this.#state, this.#bus);
         this.#extra_cycles = 0;
+    }
+
+    insert_tape(file: Uint8Array) {
+        this.#tape = new Tape(file);
+    }
+
+    take_beeper_samples(): Float32Array<ArrayBuffer> {
+        return this.#beeper.take_samples();
     }
 
     get screen_memory(): Uint8Array {
@@ -58,9 +74,5 @@ export class ZXSpectrum {
 
     get border() {
         return this.#bus.border;
-    }
-
-    take_beeper_samples(): Float32Array<ArrayBuffer> {
-        return this.#beeper.take_samples();
     }
 }

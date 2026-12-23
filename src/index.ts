@@ -13,9 +13,9 @@ const MAX_TIME_OWED = FRAME_TIME * 5;
 export default {
     name: "zx",
     description: "ZX Spectrum emulator",
-    usage_suffix: "[snapshot]",
+    usage_suffix: "[snapshot/tape]",
     arg_descriptions: {
-        "snapshot": "Optional .sna format snapshot file to load on startup",
+        "snapshot/tape": "Optional .sna format snapshot or .tap format tape file to load on startup",
     },
     compat: "3.0.0",
     needs_dom: true,
@@ -116,14 +116,28 @@ export default {
         animation_id = requestAnimationFrame(on_animation_frame);
 
         if (args.length > 0) {
-            const snapshot_path = args[0];
-            if (!(await fs.exists(snapshot_path))) {
-                term.writeln(`Snapshot file ${snapshot_path} does not exist`);
+            const program_path = args[0];
+            if (!(await fs.exists(program_path))) {
+                term.writeln(`File ${program_path} does not exist`);
                 return 1;
             }
 
-            const snapshot = await fs.read_file(snapshot_path, true) as Uint8Array;
-            machine.load_snapshot(snapshot);
+            let format = null;
+            if (program_path.toLowerCase().endsWith(".sna")) {
+                format = "sna";
+            } else if (program_path.toLowerCase().endsWith(".tap")) {
+                format = "tap";
+            } else {
+                term.writeln(`File ${program_path} is not a .sna or .tap file`);
+                return 1;
+            }
+
+            const program = await fs.read_file(program_path, true) as Uint8Array;
+            if (format === "sna") {
+                machine.load_snapshot(program);
+            } else if (format === "tap") {
+                machine.insert_tape(program);
+            }
         }
 
         await wind.wait_for_event("close");
