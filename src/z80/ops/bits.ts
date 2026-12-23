@@ -53,7 +53,7 @@ enum RotateShiftOp {
     SRL = 7
 }
 
-const rotate_or_shift = (state: Z80State, operation: RotateShiftOp, value: uint8): uint8 => {
+export const rotate_or_shift = (state: Z80State, operation: RotateShiftOp, value: uint8): uint8 => {
     const carry = get_flag(state, Flag.CARRY);
 
     let result_raw: number;
@@ -87,7 +87,7 @@ const rotate_or_shift = (state: Z80State, operation: RotateShiftOp, value: uint8
     return result;
 };
 
-const test_bit = (state: Z80State, value: uint8, bit: number): void => {
+export const test_bit = (state: Z80State, value: uint8, bit: number): void => {
     const tested = to_uint8(value & (1 << bit));
 
     let flags = compute_result_flags(tested);

@@ -1,11 +1,21 @@
 import {_internal_handle, create_op_table, OpHandler, OpTable, register_subtable} from "./registry";
-import {get_high_index, get_low_index, get_operand, get_pair, Pair, set_operand, set_pair} from "../operands";
-import {to_uint16, uint16} from "../../types";
+import {
+    get_high_index,
+    get_low_index,
+    get_operand,
+    get_pair,
+    OPERAND_AT_HL,
+    Pair,
+    set_operand,
+    set_pair
+} from "../operands";
+import {to_uint16, to_uint8, uint16, uint8} from "../../types";
 import {Z80State} from "../state";
 import {Bus} from "../bus";
 import {fetch_byte, fetch_offset} from "../fetch";
 import {alu_decrement, alu_increment} from "../alu";
 import {ALUOperation, run_alu_operation} from "./arithmetic";
+import {rotate_or_shift, test_bit} from "./bits";
 
 const create_index_table = (name: string, index_reg: "ix" | "iy"): OpTable => {
     // set hl = ix or iy and call original handler, then swap back
@@ -82,6 +92,47 @@ const create_index_table = (name: string, index_reg: "ix" | "iy"): OpTable => {
         return 19;
     };
 
+    // runs an instruction from the CB table on the memory at the index address
+    const handle_indexed_bit_prefix: OpHandler = (state, bus, opcode) => {
+        // the offset comes before the opcode, and r doesn't count this opcode
+        const address = get_address(state, bus);
+        const cb_opcode = fetch_byte(state, bus);
+        const group = cb_opcode >> 6;
+
+        const value = bus.read_memory(address);
+
+        // operation for group 0, bit number for the rest
+        const op_or_bit = get_high_index(cb_opcode);
+
+        let result: uint8;
+        switch (group) {
+            case 0: // rotate/shift
+                result = rotate_or_shift(state, op_or_bit, value);
+                break;
+            case 1: // BIT
+                test_bit(state, value, op_or_bit);
+                return 20;
+            case 2: // RES
+                result = to_uint8(value & ~(1 << op_or_bit));
+                break;
+            case 3: // SET
+                result = to_uint8(value | (1 << op_or_bit));
+                break;
+            default:
+                throw new Error(`Invalid ${name} CB group ${group}`);
+        }
+
+        bus.write_memory(address, result);
+
+        // the result is also copied to a register, unless it's the usual (HL) index (undocumented)
+        const copy_index = get_low_index(cb_opcode);
+        if (copy_index !== OPERAND_AT_HL) {
+            set_operand(state, bus, copy_index, result);
+        }
+
+        return 23;
+    };
+
     const table = create_op_table(name, swapped_handler);
 
     // most ops use the swap (so set as fallback/default) but these 5 dont
@@ -101,6 +152,8 @@ const create_index_table = (name: string, index_reg: "ix" | "iy"): OpTable => {
     table.register(0x34, increment_memory); // INC (IX+d)
     table.register(0x35, decrement_memory); // DEC (IX+d)
     table.register_range(0x86, 0xBE, alu_memory, 8); // ADD/ADC/SUB/SBC/AND/XOR/OR/CP A,(IX+d)
+
+    table.register(0xCB, handle_indexed_bit_prefix); // CB prefix
 
     return table;
 };
