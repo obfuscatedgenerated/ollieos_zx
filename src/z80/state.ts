@@ -1,17 +1,4 @@
-import {to_uint16, to_uint8, uint16, uint8} from "../types";
-
-// runs an instruction supplied by the interrupting device (always RST 38 on a spectrum, so same as fixed)
-export const IM_DEVICE = 0;
-
-// calls the fixed address 0x0038
-export const IM_FIXED = 1;
-
-// calls an address looked up in a table, with i as the high byte of the table address
-export const IM_VECTOR = 2;
-
-export type InterruptMode = typeof IM_DEVICE | typeof IM_FIXED | typeof IM_VECTOR;
-
-export type BoolNum = 0 | 1;
+import {BoolNum, InterruptMode, to_uint16, to_uint8, uint16, uint8} from "../types";
 
 export interface Z80State {
     // accumulator
@@ -97,7 +84,7 @@ export const create_state = (): Z80State => ({
     hl_: to_uint16(0),
     i: to_uint8(0),
     r: to_uint8(0),
-    im: IM_DEVICE,
+    im: InterruptMode.DEVICE,
     iff1: 0,
     iff2: 0,
 });
