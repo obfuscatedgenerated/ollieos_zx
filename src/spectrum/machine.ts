@@ -1,10 +1,8 @@
 import {create_state, interrupt, step} from "../z80";
 import {SpectrumBus} from "./bus";
 import {load_sna} from "./snapshot";
-
-const CYCLES_PER_LINE = 224;
-const LINES_PER_FRAME = 312;
-const CYCLES_PER_FRAME = CYCLES_PER_LINE * LINES_PER_FRAME;
+import {CYCLES_PER_FRAME} from "./consts";
+import {Beeper} from "./beeper";
 
 // how long the interrupt signal stays on at the start of a frame
 const INTERRUPT_CYCLES = 32;
@@ -12,6 +10,7 @@ const INTERRUPT_CYCLES = 32;
 export class ZXSpectrum {
     readonly #state = create_state();
     readonly #bus: SpectrumBus;
+    readonly #beeper = new Beeper();
 
     #extra_cycles = 0;
     #frame_count = 0;
@@ -24,11 +23,16 @@ export class ZXSpectrum {
         let cycles = this.#extra_cycles;
 
         while (cycles < CYCLES_PER_FRAME) {
+            let taken = 0;
+
             if (cycles < INTERRUPT_CYCLES) {
-                cycles += interrupt(this.#state, this.#bus);
+                taken += interrupt(this.#state, this.#bus);
             }
 
-            cycles += step(this.#state, this.#bus);
+            taken += step(this.#state, this.#bus);
+            cycles += taken;
+
+            this.#beeper.add(this.#bus.speaker_on, taken);
         }
 
         this.#extra_cycles = cycles - CYCLES_PER_FRAME;
@@ -54,5 +58,9 @@ export class ZXSpectrum {
 
     get border() {
         return this.#bus.border;
+    }
+
+    take_beeper_samples(): Float32Array<ArrayBuffer> {
+        return this.#beeper.take_samples();
     }
 }

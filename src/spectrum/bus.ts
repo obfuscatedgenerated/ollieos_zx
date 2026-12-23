@@ -12,7 +12,9 @@ export class SpectrumBus implements Bus {
     #memory = new Uint8Array(0x10000);
 
     readonly keyboard = new SpectrumKeyboard();
+
     border = 7;
+    speaker_on = false;
 
     constructor(rom: Uint8Array) {
         if (rom.length !== ROM_SIZE) {
@@ -58,6 +60,7 @@ export class SpectrumBus implements Bus {
     write_port(address: uint16, value: uint8): void {
         if (is_ula_port(address)) {
             this.border = value & 7;
+            this.speaker_on = (value & 0x10) !== 0
         }
     }
 

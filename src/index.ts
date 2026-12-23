@@ -2,6 +2,7 @@ import type { Program } from "ollieos/types";
 import {ZXSpectrum} from "./spectrum/machine";
 import {draw_screen, CANVAS_HEIGHT, CANVAS_WIDTH} from "./spectrum/screen";
 import {KEY_MAP} from "./spectrum/key_map";
+import {AudioOutput} from "./audio";
 
 const ROM_PATH = "/usr/lib/zx/48.rom";
 
@@ -32,6 +33,8 @@ export default {
         const rom = await fs.read_file(ROM_PATH, true) as Uint8Array;
         const machine = new ZXSpectrum(rom);
 
+        const audio_out = new AudioOutput();
+
         const wind = await process.create_window();
 
         wind.title =  "ZX";
@@ -50,6 +53,8 @@ export default {
         wind.dom.appendChild(canvas);
 
         document.addEventListener("keydown", (e: KeyboardEvent) => {
+            audio_out.resume();
+
             const record = KEY_MAP[e.code];
             if (record) {
                 e.preventDefault();
@@ -65,8 +70,12 @@ export default {
             }
         });
 
-        document.addEventListener("blur", (e) => {
+        window.addEventListener("blur", (e) => {
             machine.keyboard.release_all();
+        });
+
+        document.addEventListener("pointerdown", (e) => {
+            audio_out.resume();
         });
 
         const context = canvas.getContext("2d");
@@ -89,6 +98,11 @@ export default {
             while (time_owed >= FRAME_TIME) {
                 machine.run_frame();
                 time_owed -= FRAME_TIME;
+
+                const samples = machine.take_beeper_samples();
+                if (samples.some((sample) => sample > 0)) {
+                    audio_out.play(samples);
+                }
             }
 
             const flash_swapped = (machine.frame_count & 16) !== 0;
@@ -114,6 +128,8 @@ export default {
 
         await wind.wait_for_event("close");
         cancelAnimationFrame(animation_id);
+
+        audio_out.close();
 
         return 0;
     }
