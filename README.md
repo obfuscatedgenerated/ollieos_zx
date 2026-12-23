@@ -32,3 +32,11 @@ npm test -- 80-bf
 | `all`             | Everything, and interrupts (about 1 GB)     |
 
 Run `downloaded` after changing a shared helper, to check nothing else broke.
+
+## Licence
+
+The emulator's own code is under the [MIT licence](LICENSE).
+
+The ZX Spectrum ROM isn't covered by it. Amstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright. See [their statement](https://github.com/maziac/DeZog/blob/main/documentation/amstrad-rom-permissions.txt).
+
+This project isn't affiliated with or endorsed by Amstrad, Sinclair or Sky. ZX Spectrum is a trademark of its owner.

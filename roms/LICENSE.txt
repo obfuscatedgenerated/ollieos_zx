@@ -1,0 +1,11 @@
+48.rom is the ZX Spectrum 48K ROM. It is not part of this project's own code,
+and is NOT covered by the MIT licence in the root of this repository.
+
+Copyright (c) 1982 Sinclair Research Ltd. The copyright later passed to
+Amstrad plc.
+
+Amstrad has given permission for the ROM to be redistributed with emulators,
+but keeps the copyright. It is included here on that basis, free of charge.
+
+Amstrad's statement:
+https://github.com/maziac/DeZog/blob/main/documentation/amstrad-rom-permissions.txt
