@@ -4,7 +4,7 @@ import {OpHandler, register, register_range} from "./registry";
 import {get_high_index} from "../operands";
 import {fetch_offset, fetch_word} from "../fetch";
 import {stack_pop, stack_push} from "../stack";
-import {to_uint16} from "../../types";
+import {to_uint16, to_uint8} from "../../types";
 
 enum Condition {
     // not zero
@@ -120,6 +120,27 @@ const handle_ret_uncond: OpHandler = (state, bus, opcode) => {
     return 10;
 }
 
+// decrement, jump if not zero
+const handle_djnz: OpHandler = (state, bus, opcode) => {
+    const offset = fetch_offset(state, bus);
+
+    state.b = to_uint8(state.b - 1);
+
+    if (state.b !== 0) {
+        state.pc = to_uint16(state.pc + offset);
+        return 13;
+    }
+
+    return 8;
+}
+
+// pushes the address of the next instruction, then jumps to one of 8 fixed addresses encoded in the opcode (a 1 byte CALL as a space optimisation)
+const handle_rst: OpHandler = (state, bus, opcode) => {
+    stack_push(state, bus, state.pc);
+    state.pc = to_uint16(opcode & 0x38);
+    return 11;
+}
+
 export const register_jumps = () => {
     register_range(0xC2, 0xFA, handle_jp_cond, 8); // JP cc,nn
     register_range(0xC4, 0xFC, handle_call_cond, 8); // CALL cc,nn
@@ -130,4 +151,7 @@ export const register_jumps = () => {
     register(0xCD, handle_call_uncond); // CALL nn
     register(0xC9, handle_ret_uncond); // RET
     register(0x18, handle_jr_uncond); // JR e
+
+    register(0x10, handle_djnz); // DJNZ e
+    register_range(0xC7, 0xFF, handle_rst, 8); // RST p
 }
