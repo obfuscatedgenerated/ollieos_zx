@@ -13,7 +13,7 @@ export enum Flag {
 }
 
 export const get_flag = (state: Z80State, flag: Flag): BoolNum => {
-    return state.f & flag as BoolNum;
+    return (state.f & flag) as BoolNum;
 }
 
 export const has_flag = (state: Z80State, flag: Flag): boolean => {
