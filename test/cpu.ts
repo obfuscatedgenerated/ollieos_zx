@@ -48,6 +48,7 @@ export const create_cpu = (bus: TestBus): TestCpu => {
     return {
         load_state: (initial) => {
             Object.assign(state, initial);
+            state.halted = false;
         },
         step: () => step(state, cpu_bus),
         save_state: () => state,

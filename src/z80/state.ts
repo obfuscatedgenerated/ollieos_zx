@@ -63,6 +63,8 @@ export interface Z80State {
 
     // backup of iff1 restored by RETN
     iff2: BoolNum;
+
+    halted: boolean;
 }
 
 export const create_state = (): Z80State => ({
@@ -87,4 +89,5 @@ export const create_state = (): Z80State => ({
     im: InterruptMode.DEVICE,
     iff1: 0,
     iff2: 0,
+    halted: false
 });

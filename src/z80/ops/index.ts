@@ -3,6 +3,7 @@ import {register_loads} from "./loads";
 import {register_jumps} from "./jumps";
 import {register_arithmetic} from "./arithmetic";
 import {register_accumulator} from "./accumulator";
+import {register_control} from "./control";
 
 // NOP
 register(0x00, () => 4);
@@ -11,5 +12,6 @@ register_loads();
 register_jumps();
 register_arithmetic();
 register_accumulator();
+register_control();
 
 export {_internal_handle as handle} from "./registry";
