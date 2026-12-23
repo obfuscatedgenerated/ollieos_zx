@@ -112,22 +112,49 @@ const run_file = (file: string, cpu: TestCpu, bus: TestBus): void => {
     }
 };
 
+const USAGE = `Choose which opcodes to test:
+
+  npm test -- 80            one opcode
+  npm test -- 80-bf         a range
+  npm test -- cb            everything with that prefix
+  npm test -- "ed 40-7f"    a range with a prefix
+  npm test -- downloaded    everything already downloaded
+  npm test -- all           everything (about 1 GB to download)
+
+You can give several at once, e.g. npm test -- 00 40-75 cb`;
+
 const find_downloaded = (): string[] => {
     const downloaded = fs.existsSync(DATA_DIR)
         ? fs.readdirSync(DATA_DIR).filter((file) => file.endsWith(".json")).sort()
         : [];
 
     if (downloaded.length === 0) {
-        throw new Error("No test data yet. Choose some opcodes to download and run, e.g. npm test -- 80-bf");
+        throw new Error("Nothing downloaded yet. Choose some opcodes first, e.g. npm test -- 80-bf");
     }
 
     return downloaded;
 };
 
+const find_files = (selectors: string[]): string[] => {
+    const opcode_selectors = selectors.filter((selector) => selector !== "downloaded");
+    const files = select_files(opcode_selectors);
+
+    if (opcode_selectors.length === selectors.length) {
+        return files;
+    }
+
+    return [...new Set([...files, ...find_downloaded()])];
+};
+
 const main = async (): Promise<void> => {
     const selectors = process.argv.slice(2);
-    const files = selectors.length === 0 ? find_downloaded() : select_files(selectors);
+    if (selectors.length === 0) {
+        console.log(USAGE);
+        process.exitCode = 1;
+        return;
+    }
 
+    const files = find_files(selectors);
     await fetch_missing(files);
 
     const bus = new TestBus();

@@ -54,7 +54,7 @@ const select_one = (selector: string): string[] => {
     const prefix = match?.[1] ?? "";
 
     if (!match || !(prefix in OPCODES_BY_PREFIX)) {
-        throw new Error(`"${selector}" isn't a valid selector. Try 80, 80-bf, cb, "ed 40-7f", "dd cb" or all.`);
+        throw new Error(`"${selector}" isn't a valid selector. Try 80, 80-bf, cb, "ed 40-7f", "dd cb", downloaded or all.`);
     }
 
     const first = parseInt(match[2], 16);
