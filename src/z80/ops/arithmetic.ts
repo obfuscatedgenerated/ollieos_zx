@@ -2,7 +2,7 @@ import {OpHandler, register_range} from "./registry";
 import {to_uint16, uint8} from "../../types";
 import {Z80State} from "../state";
 import {Flag, has_flag} from "../flags";
-import {alu_add, alu_compare, alu_subtract} from "../alu";
+import {alu_add, alu_and, alu_compare, alu_or, alu_subtract, alu_xor} from "../alu";
 import {fetch_byte} from "../fetch";
 import {
     get_high_index,
@@ -37,6 +37,9 @@ const run_alu_operation = (state: Z80State, operation: ALUOperation, value: uint
         case ALUOperation.ADC: alu_add(state, value, carry); break;
         case ALUOperation.SUB: alu_subtract(state, value, 0); break;
         case ALUOperation.SBC: alu_subtract(state, value, carry); break;
+        case ALUOperation.AND: alu_and(state, value); break;
+        case ALUOperation.XOR: alu_xor(state, value); break;
+        case ALUOperation.OR: alu_or(state, value); break;
         case ALUOperation.CP: alu_compare(state, value); break;
         default: throw new Error(`ALU operation ${operation} is not implemented`);
     }

@@ -1,6 +1,6 @@
 import {BoolNum, to_uint8, uint8} from "../types";
 import {Z80State} from "./state";
-import {compute_result_flags, Flag} from "./flags";
+import {compute_parity_flag, compute_result_flags, Flag} from "./flags";
 
 // bottom 4 bits
 const low_nibble = (value: uint8): number => value & 0xF;
@@ -66,4 +66,38 @@ export const alu_compare = (state: Z80State, value: uint8): void => {
     const a = state.a;
     alu_subtract(state, value, 0);
     state.a = a;
+}
+
+// bitwise and
+export const alu_and = (state: Z80State, value: uint8): void => {
+    const result = to_uint8(state.a & value);
+
+    let flags = compute_result_flags(result);
+    flags |= Flag.HALF_CARRY;
+    flags |= compute_parity_flag(result);
+
+    state.a = result;
+    state.f = to_uint8(flags);
+}
+
+// bitwise or
+export const alu_or = (state: Z80State, value: uint8): void => {
+    const result = to_uint8(state.a | value);
+
+    let flags = compute_result_flags(result);
+    flags |= compute_parity_flag(result);
+
+    state.a = result;
+    state.f = to_uint8(flags);
+}
+
+// bitwise xor
+export const alu_xor = (state: Z80State, value: uint8): void => {
+    const result = to_uint8(state.a ^ value);
+
+    let flags = compute_result_flags(result);
+    flags |= compute_parity_flag(result);
+
+    state.a = result;
+    state.f = to_uint8(flags);
 }
