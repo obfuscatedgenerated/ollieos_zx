@@ -1,17 +1,17 @@
-import {OpHandler, register_range} from "./registry";
+import {OpHandler, register, register_range} from "./registry";
 import {
     get_af,
     get_high_index,
     get_low_index,
     get_operand, get_pair,
     get_pair_index,
-    OPERAND_AT_HL,
+    OPERAND_AT_HL, Pair,
     set_operand,
     set_pair
 } from "../operands";
 import {fetch_byte, fetch_word} from "../fetch";
 import {stack_pop, stack_push} from "../stack";
-import {to_uint8} from "../../types";
+import {to_uint16, to_uint8} from "../../types";
 
 // copies one register to another (either can be the memory at HL)
 const load_register: OpHandler = (state, bus, opcode) => {
@@ -72,6 +72,70 @@ const pop_pair: OpHandler = (state, bus, opcode) => {
     return 10;
 }
 
+// moves the stack pointer to the address in hl
+const move_sp_to_hl: OpHandler = (state, bus, opcode) => {
+    state.sp = get_pair(state, Pair.HL);
+    return 6;
+}
+
+// writes a to memory at bc or de
+const store_a_at_pair: OpHandler = (state, bus, opcode) => {
+    const pair_index = get_pair_index(opcode);
+    const address = get_pair(state, pair_index);
+
+    bus.write_memory(address, state.a);
+
+    return 7;
+}
+
+// loads a from memory at bc or de
+const load_a_from_pair: OpHandler = (state, bus, opcode) => {
+    const pair_index = get_pair_index(opcode);
+    const address = get_pair(state, pair_index);
+
+    state.a = bus.read_memory(address);
+
+    return 7;
+}
+
+// writes hl to a fixed address low byte first, then high byte
+const store_hl_at_fixed_address: OpHandler = (state, bus, opcode) => {
+    const address = fetch_word(state, bus);
+    const hl = get_pair(state, Pair.HL);
+
+    bus.write_memory(address, to_uint8(hl));
+    bus.write_memory(to_uint16(address + 1), to_uint8(hl >> 8));
+
+    return 16;
+}
+
+// loads hl from a fixed address low byte first, then high byte
+const load_hl_from_fixed_address: OpHandler = (state, bus, opcode) => {
+    const address = fetch_word(state, bus);
+    const low = bus.read_memory(address);
+    const high = bus.read_memory(to_uint16(address + 1));
+
+    set_pair(state, Pair.HL, to_uint16((high << 8) | low));
+
+    return 16;
+}
+
+// writes a to a fixed address
+const store_a_at_fixed_address: OpHandler = (state, bus, opcode) => {
+    const address = fetch_word(state, bus);
+    bus.write_memory(address, state.a);
+
+    return 13;
+}
+
+// loads a from a fixed address
+const load_a_from_fixed_address: OpHandler = (state, bus, opcode) => {
+    const address = fetch_word(state, bus);
+    state.a = bus.read_memory(address);
+
+    return 13;
+}
+
 export const register_loads = (): void => {
     // the gap at 0x76 is HALT, which takes the slot that would be LD (HL),(HL)
     register_range(0x40, 0x75, load_register); // LD r,r'
@@ -81,5 +145,16 @@ export const register_loads = (): void => {
     register_range(0x01, 0x31, load_pair_immediate, 16); // LD rr,nn
 
     register_range(0xC5, 0xF5, push_pair, 16); // PUSH rr
-    register_range(0xC1, 0xF1, pop_pair, 12); // POP rr
+    register_range(0xC1, 0xF1, pop_pair, 16); // POP rr
+
+    register(0xF9, move_sp_to_hl); // LD SP,HL
+
+    register_range(0x02, 0x12, store_a_at_pair, 16); // LD (rr),A
+    register_range(0x0A, 0x1A, load_a_from_pair, 16); // LD A,(rr)
+
+    register(0x22, store_hl_at_fixed_address); // LD (nn),HL
+    register(0x2A, load_hl_from_fixed_address); // LD HL,(nn)
+
+    register(0x32, store_a_at_fixed_address); // LD (nn),A
+    register(0x3A, load_a_from_fixed_address); // LD A,(nn)
 };
