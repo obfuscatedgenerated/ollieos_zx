@@ -39,7 +39,7 @@ export const get_high_index = (opcode: number): number => (opcode >> 3) & 7;
 // bits 0-2 of the opcode, usually the source
 export const get_low_index = (opcode: number): number => opcode & 7;
 
-// pairs encoded as a 2-bit index in the opcode (BC, DE, HL)
+// pairs encoded as a 2-bit index in the opcode (BC, DE, HL, as well as SP)
 
 export const get_pair = (state: Z80State, index: number): uint16 => {
     switch (index) {
@@ -63,3 +63,6 @@ export const set_pair = (state: Z80State, index: number, value: uint16): void =>
 
 // bits 4-5 of the opcode
 export const get_pair_index = (opcode: number): number => (opcode >> 4) & 3;
+
+// accumulator and flags as a pair, PUSH and POP use this for index 3 instead of SP
+export const get_af = (state: Z80State): uint16 => to_uint16((state.a << 8) | state.f);

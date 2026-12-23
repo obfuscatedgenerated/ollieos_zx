@@ -1,16 +1,19 @@
 import {OpHandler, register_range} from "./registry";
 import {
+    get_af,
     get_high_index,
     get_low_index,
-    get_operand,
+    get_operand, get_pair,
     get_pair_index,
     OPERAND_AT_HL,
     set_operand,
     set_pair
 } from "../operands";
 import {fetch_byte, fetch_word} from "../fetch";
+import {stack_pop, stack_push} from "../stack";
+import {to_uint8} from "../../types";
 
-// LD r,r'
+// copies one register to another (either can be the memory at HL)
 const load_register: OpHandler = (state, bus, opcode) => {
     const destination = get_high_index(opcode);
     const source = get_low_index(opcode);
@@ -21,7 +24,7 @@ const load_register: OpHandler = (state, bus, opcode) => {
     return uses_memory ? 7 : 4;
 };
 
-// LD r,n
+// loads the next byte into a register (or the memory at HL)
 const load_register_immediate: OpHandler = (state, bus, opcode) => {
     const destination = get_high_index(opcode);
     const value = fetch_byte(state, bus);
@@ -31,7 +34,7 @@ const load_register_immediate: OpHandler = (state, bus, opcode) => {
     return destination === OPERAND_AT_HL ? 10 : 7;
 };
 
-// LD rr,nn
+// loads the next two bytes into a pair
 const load_pair_immediate: OpHandler = (state, bus, opcode) => {
     const pair_index = get_pair_index(opcode);
     const value = fetch_word(state, bus);
@@ -41,6 +44,34 @@ const load_pair_immediate: OpHandler = (state, bus, opcode) => {
     return 10;
 };
 
+// the pair index that means AF instead of SP, only for PUSH and POP
+const PAIR_AF = 3;
+
+// pushes a pair onto the stack
+const push_pair: OpHandler = (state, bus, opcode) => {
+    const pair_index = get_pair_index(opcode);
+    const value = pair_index === PAIR_AF ? get_af(state) : get_pair(state, pair_index);
+
+    stack_push(state, bus, value);
+
+    return 11;
+};
+
+// pops a pair off the stack
+const pop_pair: OpHandler = (state, bus, opcode) => {
+    const pair_index = get_pair_index(opcode);
+    const value = stack_pop(state, bus);
+
+    if (pair_index === PAIR_AF) {
+        state.a = to_uint8(value >> 8);
+        state.f = to_uint8(value);
+    } else {
+        set_pair(state, pair_index, value);
+    }
+
+    return 10;
+}
+
 export const register_loads = (): void => {
     // the gap at 0x76 is HALT, which takes the slot that would be LD (HL),(HL)
     register_range(0x40, 0x75, load_register); // LD r,r'
@@ -48,4 +79,7 @@ export const register_loads = (): void => {
 
     register_range(0x06, 0x3E, load_register_immediate, 8); // LD r,n
     register_range(0x01, 0x31, load_pair_immediate, 16); // LD rr,nn
+
+    register_range(0xC5, 0xF5, push_pair, 16); // PUSH rr
+    register_range(0xC1, 0xF1, pop_pair, 12); // POP rr
 };
