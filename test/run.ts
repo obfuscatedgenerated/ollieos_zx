@@ -113,14 +113,18 @@ const run_file = (file: string, cpu: TestCpu, bus: TestBus): void => {
     }
 };
 
+// selectors that run the interrupt tests
+const INTERRUPT_SELECTORS = ["interrupts", "downloaded", "all"];
+
 const USAGE = `Choose which opcodes to test:
 
   npm test -- 80            one opcode
   npm test -- 80-bf         a range
   npm test -- cb            everything with that prefix
   npm test -- "ed 40-7f"    a range with a prefix
-  npm test -- downloaded    everything already downloaded
-  npm test -- all           everything (about 1 GB to download)
+  npm test -- interrupts    the interrupt tests
+  npm test -- downloaded    everything already downloaded, and interrupts
+  npm test -- all           everything, and interrupts (about 1 GB to download)
 
 You can give several at once, e.g. npm test -- 00 40-75 cb`;
 
@@ -137,10 +141,9 @@ const find_downloaded = (): string[] => {
 };
 
 const find_files = (selectors: string[]): string[] => {
-    const opcode_selectors = selectors.filter((selector) => selector !== "downloaded");
-    const files = select_files(opcode_selectors);
+    const files = select_files(selectors.filter((selector) => !["interrupts", "downloaded"].includes(selector)));
 
-    if (opcode_selectors.length === selectors.length) {
+    if (!selectors.includes("downloaded")) {
         return files;
     }
 
@@ -157,6 +160,11 @@ const main = async (): Promise<void> => {
 
     const files = find_files(selectors);
     await fetch_missing(files);
+
+    if (selectors.some((selector) => INTERRUPT_SELECTORS.includes(selector))) {
+        // this file adds its tests as it's imported
+        await import("./interrupts");
+    }
 
     const bus = new TestBus();
     const cpu = create_cpu(bus);

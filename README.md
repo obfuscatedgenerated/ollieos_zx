@@ -27,7 +27,8 @@ npm test -- 80-bf
 | `cb`              | Everything with that prefix                 |
 | `"ed 40-7f"`      | A range with a prefix (needs the quotes)    |
 | `"dd cb"`         | IX bit instructions                         |
-| `downloaded`      | Everything already downloaded               |
-| `all`             | Everything (about 1 GB)                     |
+| `interrupts`      | The interrupt tests                         |
+| `downloaded`      | Everything already downloaded, and interrupts |
+| `all`             | Everything, and interrupts (about 1 GB)     |
 
 Run `downloaded` after changing a shared helper, to check nothing else broke.
