@@ -1,7 +1,5 @@
-import {OpHandler, register} from "./registry";
+import {OpHandler, register_range} from "./registry";
 import {get_high_index, get_low_index, get_operand, OPERAND_AT_HL, set_operand} from "../operands";
-
-const OP_HALT = 0x76;
 
 // LD r,r'
 const load_register: OpHandler = (state, bus, opcode) => {
@@ -15,10 +13,7 @@ const load_register: OpHandler = (state, bus, opcode) => {
 };
 
 export const register_loads = (): void => {
-    for (let opcode = 0x40; opcode <= 0x7F; opcode++) {
-        // HALT takes the slot that would be LD (HL),(HL)
-        if (opcode !== OP_HALT) {
-            register(opcode, load_register);
-        }
-    }
+    // the gap at 0x76 is HALT, which takes the slot that would be LD (HL),(HL)
+    register_range(0x40, 0x75, load_register);
+    register_range(0x77, 0x7F, load_register);
 };

@@ -27,4 +27,10 @@ export const register = (opcode: number, handler: OpHandler) => {
     handlers[opcode] = handler;
 };
 
+export const register_range = (first: number, last: number, handler: OpHandler, step: number = 1) => {
+    for (let opcode = first; opcode <= last; opcode += step) {
+        register(opcode, handler);
+    }
+};
+
 export const _internal_handle: OpHandler = (state, bus, opcode) => (handlers[opcode])(state, bus, opcode);
