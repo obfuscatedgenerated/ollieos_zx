@@ -65,6 +65,7 @@ export interface Z80State {
     iff2: BoolNum;
 
     halted: boolean;
+    interrupt_delay: boolean;
 }
 
 export const create_state = (): Z80State => ({
@@ -89,5 +90,6 @@ export const create_state = (): Z80State => ({
     im: InterruptMode.DEVICE,
     iff1: 0,
     iff2: 0,
-    halted: false
+    halted: false,
+    interrupt_delay: false
 });

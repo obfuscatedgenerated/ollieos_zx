@@ -28,6 +28,7 @@ const disable_interrupts: OpHandler = (state, bus, opcode) => {
 const enable_interrupts: OpHandler = (state, bus, opcode) => {
     state.iff1 = 1;
     state.iff2 = 1;
+    state.interrupt_delay = true;
 
     return 4;
 }

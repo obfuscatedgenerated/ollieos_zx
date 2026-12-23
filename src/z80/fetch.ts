@@ -10,10 +10,11 @@ export const fetch_byte = (state: Z80State, bus: Bus): uint8 => {
     return value;
 };
 
+export const increment_r = (state: Z80State) => state.r = to_uint8((state.r & 0x80) | ((state.r + 1) & 0x7F));
+
 // same as a byte, but also counted by r
 export const fetch_opcode = (state: Z80State, bus: Bus): uint8 => {
-    state.r = to_uint8((state.r & 0x80) | ((state.r + 1) & 0x7F));
-
+    increment_r(state);
     return fetch_byte(state, bus);
 };
 
