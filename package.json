@@ -9,7 +9,6 @@
     "dev": "concurrently \"npm:watch\" \"npx ollieos-pkg-serve\"",
     "update-ollieos-deps": "npm update ollieos ollieos_pkgbuild",
     "test": "tsx test/run.ts",
-    "test:fetch": "tsx test/fetch.ts",
     "typecheck": "tsc --noEmit && tsc -p test"
   },
   "author": "obfuscatedgenerated",

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, select_files } from "./opcodes";
+import { DATA_DIR } from "./opcodes";
 
 // pinned so the tests can't change underneath the project
 const COMMIT = "ebe1875d48f374bcfd4b505d8eb8ee751568b5f7";
@@ -20,17 +20,14 @@ const download = async (file: string): Promise<void> => {
     fs.renameSync(partial, destination);
 };
 
-const main = async (): Promise<void> => {
-    const selectors = process.argv.slice(2);
-    if (selectors.length === 0) {
-        throw new Error("Choose which opcodes to download, e.g. npm run test:fetch -- 80-bf (or all, which is about 1 GB)");
+/** Downloads any of these test data files that aren't here yet. */
+export const fetch_missing = async (files: string[]): Promise<void> => {
+    const queue = files.filter((file) => !fs.existsSync(path.join(DATA_DIR, file)));
+    if (queue.length === 0) {
+        return;
     }
 
-    const selected = select_files(selectors);
-    const queue = selected.filter((file) => !fs.existsSync(path.join(DATA_DIR, file)));
-    const total = queue.length;
-
-    console.log(`${selected.length - total} already downloaded, ${total} to go`);
+    console.log(`Downloading ${queue.length} test data files`);
     fs.mkdirSync(DATA_DIR, {recursive: true});
 
     const work_through_queue = async (): Promise<void> => {
@@ -42,8 +39,3 @@ const main = async (): Promise<void> => {
 
     await Promise.all(Array.from({length: PARALLEL_DOWNLOADS}, work_through_queue));
 };
-
-main().catch((error: Error) => {
-    console.error(error.message);
-    process.exit(1);
-});

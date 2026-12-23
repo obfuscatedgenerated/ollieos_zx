@@ -14,10 +14,9 @@ npm run dev
 
 The Z80 core is tested against [SingleStepTests/z80](https://github.com/SingleStepTests/z80). `test/cpu.ts` connects the core to the tests.
 
-The full test data is about 1 GB, so download only the opcodes you need:
+Choose which opcodes to run. Any test data they need is downloaded the first time:
 
 ```
-npm run test:fetch -- 80-bf
 npm test -- 80-bf
 ```
 
@@ -28,6 +27,6 @@ npm test -- 80-bf
 | `cb`              | Everything with that prefix                 |
 | `"ed 40-7f"`      | A range with a prefix (needs the quotes)    |
 | `"dd cb"`         | IX bit instructions                         |
-| `all`             | Everything                                  |
+| `all`             | Everything (about 1 GB)                     |
 
-`npm test` without a selector runs everything that has been downloaded.
+`npm test` without a selector runs everything already downloaded.

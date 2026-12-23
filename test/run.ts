@@ -3,6 +3,7 @@ import path from "node:path";
 import test from "node:test";
 import { TestBus, type PortAccess } from "./bus";
 import { create_cpu, type CpuState, type TestCpu } from "./cpu";
+import { fetch_missing } from "./fetch";
 import { DATA_DIR, select_files } from "./opcodes";
 
 type TestState = CpuState & { ram: [address: number, value: number][] };
@@ -111,37 +112,33 @@ const run_file = (file: string, cpu: TestCpu, bus: TestBus): void => {
     }
 };
 
-const find_files = (selectors: string[]): string[] => {
+const find_downloaded = (): string[] => {
     const downloaded = fs.existsSync(DATA_DIR)
         ? fs.readdirSync(DATA_DIR).filter((file) => file.endsWith(".json")).sort()
         : [];
 
-    if (selectors.length === 0) {
-        if (downloaded.length === 0) {
-            throw new Error("No test data yet. Download some first, e.g. npm run test:fetch -- 80-bf");
-        }
-
-        return downloaded;
+    if (downloaded.length === 0) {
+        throw new Error("No test data yet. Choose some opcodes to download and run, e.g. npm test -- 80-bf");
     }
 
-    const selected = select_files(selectors);
-    const missing = selected.filter((file) => !downloaded.includes(file));
-    if (missing.length > 0) {
-        throw new Error(`${missing.length} of ${selected.length} files aren't downloaded. Run: npm run test:fetch -- ${selectors.map((selector) => `"${selector}"`).join(" ")}`);
-    }
-
-    return selected;
+    return downloaded;
 };
 
-try {
-    const files = find_files(process.argv.slice(2));
+const main = async (): Promise<void> => {
+    const selectors = process.argv.slice(2);
+    const files = selectors.length === 0 ? find_downloaded() : select_files(selectors);
+
+    await fetch_missing(files);
+
     const bus = new TestBus();
     const cpu = create_cpu(bus);
 
     for (const file of files) {
         test(path.basename(file, ".json"), () => run_file(file, cpu, bus));
     }
-} catch (error) {
-    console.error((error as Error).message);
+};
+
+main().catch((error: Error) => {
+    console.error(error.message);
     process.exit(1);
-}
+});
