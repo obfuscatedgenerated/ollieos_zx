@@ -56,6 +56,20 @@ const make_set_interrupt_mode_handler: (mode: InterruptMode) => OpHandler =
         return 8;
     };
 
+// copies a to i
+const load_i_from_a: OpHandler = (state, bus, opcode) => {
+    state.i = state.a;
+    return 9;
+};
+
+// copies a to r
+const load_r_from_a: OpHandler = (state, bus, opcode) => {
+    state.r = state.a;
+    return 9;
+};
+
+const unused: OpHandler = () => 8;
+
 export const register_extended = () => {
     table.register_range(0x43, 0x73, store_pair_at_address, 16); // LD (nn),rr
     table.register_range(0x4B, 0x7B, load_pair_from_address, 16); // LD rr,(nn)
@@ -81,6 +95,12 @@ export const register_extended = () => {
     // IM 2
     table.register(0x5E, im_2);
     table.register(0x7E, im_2);
+
+    table.register(0x47, load_i_from_a); // LD I,A
+    table.register(0x4F, load_r_from_a); // LD R,A
+
+    table.register(0x77, unused);
+    table.register(0x7F, unused);
 
     register_subtable(0xED, table);
 };
