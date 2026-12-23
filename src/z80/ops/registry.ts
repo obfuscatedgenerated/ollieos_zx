@@ -9,28 +9,44 @@ export type OpHandler = (state: Z80State, bus: Bus, opcode: uint8) => number;
 
 const str_opcode = (opcode: number) => opcode.toString(16).toUpperCase().padStart(2, "0");
 
-const unknown_opcode: OpHandler = (state, bus, opcode) => {
-    throw new Error(`Unknown opcode 0x${str_opcode(opcode)}`);
-};
+export interface OpTable {
+    register: (opcode: number, handler: OpHandler) => void;
+    register_range: (first: number, last: number, handler: OpHandler, step?: number) => void;
+    handle: OpHandler;
+}
 
-const handlers = new Array<OpHandler>(256).fill(unknown_opcode);
+// makes a table of 256 opcodes, the name is only used in errors
+// opcodes that aren't registered go to the fallback, or throw if there isn't one
+export const create_op_table = (name: string, fallback?: OpHandler): OpTable => {
+    const unknown_opcode: OpHandler = (state, bus, opcode) => {
+        throw new Error(`Unknown ${name} opcode 0x${str_opcode(opcode)}`);
+    };
 
-export const register = (opcode: number, handler: OpHandler) => {
-    if (handlers[opcode] !== unknown_opcode) {
-        if (opcode >= 256) {
-            throw new Error(`Opcode 0x${str_opcode(opcode)} out of range`);
+    const empty_slot = fallback ?? unknown_opcode;
+    const handlers = new Array<OpHandler>(256).fill(empty_slot);
+
+    const register = (opcode: number, handler: OpHandler): void => {
+        if (opcode < 0 || opcode >= 256) {
+            throw new Error(`${name} opcode 0x${str_opcode(opcode)} out of range`);
         }
 
-        throw new Error(`Opcode 0x${str_opcode(opcode)} is already registered`);
-    }
+        if (handlers[opcode] !== empty_slot) {
+            throw new Error(`${name} opcode 0x${str_opcode(opcode)} is already registered`);
+        }
 
-    handlers[opcode] = handler;
+        handlers[opcode] = handler;
+    };
+
+    const register_range = (first: number, last: number, handler: OpHandler, step: number = 1): void => {
+        for (let opcode = first; opcode <= last; opcode += step) {
+            register(opcode, handler);
+        }
+    };
+
+    const handle: OpHandler = (state, bus, opcode) => handlers[opcode](state, bus, opcode);
+
+    return {register, register_range, handle};
 };
 
-export const register_range = (first: number, last: number, handler: OpHandler, step: number = 1) => {
-    for (let opcode = first; opcode <= last; opcode += step) {
-        register(opcode, handler);
-    }
-};
-
-export const _internal_handle: OpHandler = (state, bus, opcode) => (handlers[opcode])(state, bus, opcode);
+// the main table, for opcodes without a prefix
+export const {register, register_range, handle: _internal_handle} = create_op_table("main");
