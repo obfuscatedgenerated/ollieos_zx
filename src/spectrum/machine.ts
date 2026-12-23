@@ -45,4 +45,8 @@ export class ZXSpectrum {
     get keyboard() {
         return this.#bus.keyboard;
     }
+
+    get border() {
+        return this.#bus.border;
+    }
 }

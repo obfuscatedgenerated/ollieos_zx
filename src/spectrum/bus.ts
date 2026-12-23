@@ -11,6 +11,7 @@ export class SpectrumBus implements Bus {
     #memory = new Uint8Array(0x10000);
 
     readonly keyboard = new SpectrumKeyboard();
+    border = 7;
 
     constructor(rom: Uint8Array) {
         if (rom.length !== ROM_SIZE) {
@@ -46,9 +47,9 @@ export class SpectrumBus implements Bus {
     }
 
     write_port(address: uint16, value: uint8): void {
-        //if ((address & 0xFF) === 0x01) {
-        //    term.write(String.fromCharCode(value));
-        //}
+        if (is_ula_port(address)) {
+            this.border = value & 7;
+        }
     }
 
     // live view of screen memory, 6144 bytes of pixels then 768 of colours

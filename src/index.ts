@@ -1,6 +1,6 @@
 import type { Program } from "ollieos/types";
 import {ZXSpectrum} from "./spectrum/machine";
-import {draw_screen, HEIGHT, WIDTH} from "./spectrum/screen";
+import {draw_screen, CANVAS_HEIGHT, CANVAS_WIDTH} from "./spectrum/screen";
 import {KEY_MAP} from "./spectrum/key_map";
 
 const ROM_PATH = "/usr/lib/zx/48.rom";
@@ -33,13 +33,13 @@ export default {
         const wind = await process.create_window();
 
         wind.title =  "ZX";
-        wind.width = "768px";
-        wind.height = "calc(576px + 2em)"; // TODO: height maybe shouldnt include titlebar...
+        wind.width = "960px";
+        wind.height = "calc(720px + 2em)"; // TODO: height maybe shouldnt include titlebar...
         wind.center();
 
         const canvas = document.createElement("canvas");
-        canvas.width = WIDTH;
-        canvas.height = HEIGHT;
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
         canvas.style.width = "100%";
         canvas.style.height = "100%";
         canvas.style.objectFit = "contain";
@@ -72,7 +72,7 @@ export default {
             throw new Error("Failed to acquire context");
         }
 
-        const image_data = context.createImageData(WIDTH, HEIGHT);
+        const image_data = context.createImageData(CANVAS_WIDTH, CANVAS_HEIGHT);
         const pixels = new Uint32Array(image_data.data.buffer);
 
         let last_time = performance.now();
@@ -90,7 +90,7 @@ export default {
             }
 
             const flash_swapped = (machine.frame_count & 16) !== 0;
-            draw_screen(machine.screen_memory, pixels, flash_swapped);
+            draw_screen(machine.screen_memory, pixels, machine.border, flash_swapped);
             context.putImageData(image_data, 0, 0);
 
             animation_id = requestAnimationFrame(on_animation_frame);

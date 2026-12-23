@@ -1,6 +1,13 @@
 export const HEIGHT = 192;
 export const WIDTH = 256;
+
 const SQUARES_PER_ROW = WIDTH / 8;
+
+const BORDER_X = 32;
+const BORDER_Y = 24;
+
+export const CANVAS_WIDTH = WIDTH + BORDER_X * 2;
+export const CANVAS_HEIGHT = HEIGHT + BORDER_Y * 2;
 
 // the colours come straight after the pixels, which are 8 to a byte
 const COLOURS_START = (WIDTH * HEIGHT) / 8;
@@ -27,7 +34,9 @@ const PALETTE = [
     0xFFFFFFFF, // bright white
 ];
 
-export const draw_screen = (screen_memory: Uint8Array, pixels: Uint32Array, flash_swapped = false) => {
+export const draw_screen = (screen_memory: Uint8Array, pixels: Uint32Array, border: number, flash_swapped = false) => {
+    pixels.fill(PALETTE[border]);
+
     for (let y = 0; y < HEIGHT; y++) {
         // offset of the row start in screen mem
         const row_start = ((y & 0xC0) << 5) | ((y & 0x07) << 8) | ((y & 0x38) << 2);
@@ -47,7 +56,7 @@ export const draw_screen = (screen_memory: Uint8Array, pixels: Uint32Array, flas
             const colour_index = pixel_on !== swapped ? ink : paper;
 
             const palette_index = colour_index + (bright ? 8 : 0);
-            pixels[y * WIDTH + x] = PALETTE[palette_index];
+            pixels[(y + BORDER_Y) * CANVAS_WIDTH + (x + BORDER_X)] = PALETTE[palette_index];
         }
     }
 };
