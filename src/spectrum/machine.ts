@@ -41,4 +41,8 @@ export class ZXSpectrum {
     get frame_count() {
         return this.#frame_count;
     }
+
+    get keyboard() {
+        return this.#bus.keyboard;
+    }
 }

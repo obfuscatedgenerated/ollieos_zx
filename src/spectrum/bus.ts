@@ -1,10 +1,16 @@
 import {Bus} from "../z80";
 import {to_uint8, uint16, uint8} from "../types";
+import {SpectrumKeyboard} from "./keyboard";
 
 const ROM_SIZE = 0x4000;
 
+// the ULA (keyboard, border, beeper and tape) only checks the lowest address bit
+const is_ula_port = (address: uint16): boolean => (address & 1) === 0;
+
 export class SpectrumBus implements Bus {
     #memory = new Uint8Array(0x10000);
+
+    readonly keyboard = new SpectrumKeyboard();
 
     constructor(rom: Uint8Array) {
         if (rom.length !== ROM_SIZE) {
@@ -27,7 +33,15 @@ export class SpectrumBus implements Bus {
         this.#memory[address] = value;
     }
 
+    #read_ula(address: uint16): uint8 {
+        return to_uint8(this.keyboard.read(address) | 0xE0);
+    }
+
     read_port(address: uint16): uint8 {
+        if (is_ula_port(address)) {
+            return this.#read_ula(address);
+        }
+
         return to_uint8(0xFF);
     }
 

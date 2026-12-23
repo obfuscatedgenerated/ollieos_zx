@@ -1,6 +1,7 @@
 import type { Program } from "ollieos/types";
 import {ZXSpectrum} from "./spectrum/machine";
 import {draw_screen, HEIGHT, WIDTH} from "./spectrum/screen";
+import {KEY_MAP} from "./spectrum/key_map";
 
 const ROM_PATH = "/usr/lib/zx/48.rom";
 
@@ -45,6 +46,26 @@ export default {
         canvas.style.imageRendering = "pixelated";
 
         wind.dom.appendChild(canvas);
+
+        document.addEventListener("keydown", (e: KeyboardEvent) => {
+            const record = KEY_MAP[e.code];
+            if (record) {
+                e.preventDefault();
+                record.forEach(key => machine.keyboard.press(...key));
+            }
+        });
+
+        document.addEventListener("keyup", (e: KeyboardEvent) => {
+            const record = KEY_MAP[e.code];
+            if (record) {
+                e.preventDefault();
+                record.forEach(key => machine.keyboard.release(...key));
+            }
+        });
+
+        document.addEventListener("blur", (e) => {
+            machine.keyboard.release_all();
+        });
 
         const context = canvas.getContext("2d");
         if (!context) {
