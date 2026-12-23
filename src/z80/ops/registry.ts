@@ -1,6 +1,7 @@
 import {Z80State} from "../state";
 import {Bus} from "../bus";
 import {uint8} from "../../types";
+import {fetch_opcode} from "../fetch";
 
 // runs one instruction and returns the clock cycles it took
 // each opcode fetch is 4, each other byte read or written is 3, plus any extra internal cycles
@@ -12,6 +13,7 @@ const str_opcode = (opcode: number) => opcode.toString(16).toUpperCase().padStar
 export interface OpTable {
     register: (opcode: number, handler: OpHandler) => void;
     register_range: (first: number, last: number, handler: OpHandler, step?: number) => void;
+    register_subtable: (root_opcode: number, subtable: OpTable) => void;
     handle: OpHandler;
 }
 
@@ -43,10 +45,17 @@ export const create_op_table = (name: string, fallback?: OpHandler): OpTable => 
         }
     };
 
+    const register_subtable = (root_opcode: number, subtable: OpTable): void => {
+        register(root_opcode, (state, bus) => {
+            const op = fetch_opcode(state, bus);
+            return subtable.handle(state, bus, op);
+        });
+    };
+
     const handle: OpHandler = (state, bus, opcode) => handlers[opcode](state, bus, opcode);
 
-    return {register, register_range, handle};
+    return {register, register_range, register_subtable, handle};
 };
 
 // the main table, for opcodes without a prefix
-export const {register, register_range, handle: _internal_handle} = create_op_table("main");
+export const {register, register_range, register_subtable, handle: _internal_handle} = create_op_table("main");

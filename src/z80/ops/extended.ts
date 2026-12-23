@@ -1,5 +1,5 @@
-import {create_op_table, OpHandler, register} from "./registry";
-import {fetch_opcode, fetch_word} from "../fetch";
+import {create_op_table, OpHandler, register_subtable} from "./registry";
+import {fetch_word} from "../fetch";
 import {get_pair, get_pair_index, set_pair} from "../operands";
 import {read_word, write_word} from "../words";
 
@@ -33,8 +33,5 @@ export const register_extended = () => {
     table.register_range(0x43, 0x73, store_pair_at_address, 16); // LD (nn),rr
     table.register_range(0x4B, 0x7B, load_pair_from_address, 16); // LD rr,(nn)
 
-    register(0xED, (state, bus) => {
-        const op = fetch_opcode(state, bus);
-        return table.handle(state, bus, op);
-    });
+    register_subtable(0xED, table);
 };
