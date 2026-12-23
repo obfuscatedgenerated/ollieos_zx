@@ -27,7 +27,7 @@ import {
 } from "../operands";
 
 // the 8 operations between A and a value, encoded as a 3-bit index in the opcode
-enum ALUOperation {
+export enum ALUOperation {
     ADD = 0,
     // add with carry
     ADC = 1,
@@ -41,7 +41,7 @@ enum ALUOperation {
     CP = 7
 }
 
-const run_alu_operation = (state: Z80State, operation: ALUOperation, value: uint8): void => {
+export const run_alu_operation = (state: Z80State, operation: ALUOperation, value: uint8): void => {
     const carry = has_flag(state, Flag.CARRY) ? 1 : 0;
 
     switch (operation) {

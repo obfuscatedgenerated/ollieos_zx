@@ -1,9 +1,11 @@
 import {_internal_handle, create_op_table, OpHandler, OpTable, register_subtable} from "./registry";
-import {get_pair, Pair, set_pair} from "../operands";
+import {get_high_index, get_low_index, get_operand, get_pair, Pair, set_operand, set_pair} from "../operands";
 import {to_uint16, uint16} from "../../types";
 import {Z80State} from "../state";
 import {Bus} from "../bus";
-import {fetch_offset} from "../fetch";
+import {fetch_byte, fetch_offset} from "../fetch";
+import {alu_decrement, alu_increment} from "../alu";
+import {ALUOperation, run_alu_operation} from "./arithmetic";
 
 const create_index_table = (name: string, index_reg: "ix" | "iy"): OpTable => {
     // set hl = ix or iy and call original handler, then swap back
@@ -28,6 +30,58 @@ const create_index_table = (name: string, index_reg: "ix" | "iy"): OpTable => {
         return to_uint16(state[index_reg] + offset);
     };
 
+    // the memory ops have an extra offset byte and use the real h and l, so the swap can't handle them
+
+    // loads a register from the memory at the index address
+    const load_operand: OpHandler = (state, bus, opcode) => {
+        const address = get_address(state, bus);
+        set_operand(state, bus, get_high_index(opcode), bus.read_memory(address));
+
+        return 19;
+    };
+
+    // writes a register to the memory at the index address
+    const store_operand: OpHandler = (state, bus, opcode) => {
+        const address = get_address(state, bus);
+        bus.write_memory(address, get_operand(state, bus, get_low_index(opcode)));
+
+        return 19;
+    };
+
+    // writes the next byte to the memory at the index address
+    const store_immediate: OpHandler = (state, bus, opcode) => {
+        // the offset comes before the value
+        const address = get_address(state, bus);
+        bus.write_memory(address, fetch_byte(state, bus));
+
+        return 19;
+    };
+
+    // increments the memory at the index address by 1
+    const increment_memory: OpHandler = (state, bus, opcode) => {
+        const address = get_address(state, bus);
+        bus.write_memory(address, alu_increment(state, bus.read_memory(address)));
+
+        return 23;
+    };
+
+    // decrements the memory at the index address by 1
+    const decrement_memory: OpHandler = (state, bus, opcode) => {
+        const address = get_address(state, bus);
+        bus.write_memory(address, alu_decrement(state, bus.read_memory(address)));
+
+        return 23;
+    };
+
+    // runs an ALU operation on a and the memory at the index address
+    const alu_memory: OpHandler = (state, bus, opcode) => {
+        const address = get_address(state, bus);
+        const operation = get_high_index(opcode) as ALUOperation;
+        run_alu_operation(state, operation, bus.read_memory(address));
+
+        return 19;
+    };
+
     const table = create_op_table(name, swapped_handler);
 
     // most ops use the swap (so set as fallback/default) but these 5 dont
@@ -36,6 +90,17 @@ const create_index_table = (name: string, index_reg: "ix" | "iy"): OpTable => {
     table.register(0xDD, plain_handler); // DD prefix
     table.register(0xED, plain_handler); // ED prefix
     table.register(0xFD, plain_handler); // FD prefix
+
+    // the gaps at 0x76 are HALT, which uses the swap (IX here means IX or IY)
+    table.register_range(0x46, 0x6E, load_operand, 8); // LD r,(IX+d)
+    table.register(0x7E, load_operand); // LD r,(IX+d)
+    table.register_range(0x70, 0x75, store_operand); // LD (IX+d),r
+    table.register(0x77, store_operand); // LD (IX+d),r
+    table.register(0x36, store_immediate); // LD (IX+d),n
+
+    table.register(0x34, increment_memory); // INC (IX+d)
+    table.register(0x35, decrement_memory); // DEC (IX+d)
+    table.register_range(0x86, 0xBE, alu_memory, 8); // ADD/ADC/SUB/SBC/AND/XOR/OR/CP A,(IX+d)
 
     return table;
 };
