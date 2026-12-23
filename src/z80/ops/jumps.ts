@@ -1,7 +1,7 @@
 import {Z80State} from "../state";
 import {Flag, has_flag} from "../flags";
 import {OpHandler, register, register_range} from "./registry";
-import {get_high_index} from "../operands";
+import {get_high_index, get_pair, Pair} from "../operands";
 import {fetch_offset, fetch_word} from "../fetch";
 import {stack_pop, stack_push} from "../stack";
 import {to_uint16, to_uint8} from "../../types";
@@ -56,6 +56,12 @@ const handle_jp_uncond: OpHandler = (state, bus, opcode) => {
     const target_addr = fetch_word(state, bus);
     state.pc = target_addr;
     return 10;
+}
+
+// unconditional jump to address in hl
+const handle_jp_hl: OpHandler = (state, bus, opcode) => {
+    state.pc = get_pair(state, Pair.HL);
+    return 4;
 }
 
 // jumps a relative offset from the next instruction if the condition holds
@@ -154,4 +160,6 @@ export const register_jumps = () => {
 
     register(0x10, handle_djnz); // DJNZ e
     register_range(0xC7, 0xFF, handle_rst, 8); // RST p
+
+    register(0xE9, handle_jp_hl); // JP (HL)
 }
