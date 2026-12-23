@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { setImmediate as next_turn } from "node:timers/promises";
 import { TestBus, type PortAccess } from "./bus";
 import { create_cpu, type CpuState, type TestCpu } from "./cpu";
 import { fetch_missing } from "./fetch";
@@ -161,7 +162,11 @@ const main = async (): Promise<void> => {
     const cpu = create_cpu(bus);
 
     for (const file of files) {
-        test(path.basename(file, ".json"), () => run_file(file, cpu, bus));
+        test(path.basename(file, ".json"), async () => {
+            // lets any errors print before starting the next one
+            await next_turn();
+            run_file(file, cpu, bus);
+        });
     }
 };
 
