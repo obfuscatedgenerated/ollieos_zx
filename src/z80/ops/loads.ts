@@ -136,6 +136,55 @@ const load_a_from_fixed_address: OpHandler = (state, bus, opcode) => {
     return 13;
 }
 
+// swaps af with its shadow af'
+const swap_af: OpHandler = (state, bus, opcode) => {
+    const temp = get_af(state);
+    state.a = to_uint8(state.af_ >> 8);
+    state.f = to_uint8(state.af_);
+    state.af_ = temp;
+
+    return 4;
+}
+
+// swaps all of bc, de, hl with their shadows bc', de', hl'
+const swap_pairs: OpHandler = (state, bus, opcode) => {
+    const bc = get_pair(state, Pair.BC);
+    const de = get_pair(state, Pair.DE);
+    const hl = get_pair(state, Pair.HL);
+
+    set_pair(state, Pair.BC, state.bc_);
+    set_pair(state, Pair.DE, state.de_);
+    set_pair(state, Pair.HL, state.hl_);
+
+    state.bc_ = bc;
+    state.de_ = de;
+    state.hl_ = hl;
+
+    return 4;
+}
+
+// swaps de and hl with each other
+const swap_de_hl: OpHandler = (state, bus, opcode) => {
+    const de = get_pair(state, Pair.DE);
+    const hl = get_pair(state, Pair.HL);
+
+    set_pair(state, Pair.DE, hl);
+    set_pair(state, Pair.HL, de);
+
+    return 4;
+}
+
+// swaps hl with the top of the stack
+const swap_stack_hl: OpHandler = (state, bus, opcode) => {
+    const stack_val = stack_pop(state, bus);
+    const hl = get_pair(state, Pair.HL);
+
+    stack_push(state, bus, hl);
+    set_pair(state, Pair.HL, stack_val);
+
+    return 19;
+}
+
 export const register_loads = (): void => {
     // the gap at 0x76 is HALT, which takes the slot that would be LD (HL),(HL)
     register_range(0x40, 0x75, load_register); // LD r,r'
@@ -157,4 +206,9 @@ export const register_loads = (): void => {
 
     register(0x32, store_a_at_fixed_address); // LD (nn),A
     register(0x3A, load_a_from_fixed_address); // LD A,(nn)
+
+    register(0x08, swap_af); // EX AF,AF'
+    register(0xD9, swap_pairs); // EXX
+    register(0xEB, swap_de_hl); // EX DE,HL
+    register(0xE3, swap_stack_hl); // EX (SP),HL
 };
