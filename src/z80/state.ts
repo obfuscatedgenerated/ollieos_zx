@@ -25,10 +25,10 @@ export interface Z80State {
     // general use, low byte of HL (main memory pointer)
     l: uint8;
 
-    // memory pointer with offset
+    // memory pointer with offset (index register)
     ix: uint16;
 
-    // memory pointer with offset, relied on by the spectrum rom
+    // memory pointer with offset, relied on by the spectrum rom (index register)
     iy: uint16;
 
     // top of stack, grows downwards
