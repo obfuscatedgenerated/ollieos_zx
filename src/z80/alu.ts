@@ -1,6 +1,6 @@
-import {BoolNum, to_uint8, uint8} from "../types";
+import {BoolNum, to_uint16, to_uint8, uint16, uint8} from "../types";
 import {Z80State} from "./state";
-import {compute_parity_flag, compute_result_flags, Flag} from "./flags";
+import {compute_parity_flag, compute_result_flags, Flag, get_flag, has_flag} from "./flags";
 
 // bottom 4 bits
 const low_nibble = (value: uint8): number => value & 0xF;
@@ -100,4 +100,72 @@ export const alu_xor = (state: Z80State, value: uint8): void => {
 
     state.a = result;
     state.f = to_uint8(flags);
+}
+
+// increment a value, setting flags but not changing the value itself
+export const alu_increment = (state: Z80State, value: uint8): uint8 => {
+    const result = to_uint8(value + 1);
+
+    let flags = compute_result_flags(result);
+    flags |= get_flag(state, Flag.CARRY); // preserve carry flag
+
+    // carry out of the bottom 4 bits
+    if (low_nibble(value) + 1 > 0xF) {
+        flags |= Flag.HALF_CARRY;
+    }
+
+    // the value was 127, so incrementing it caused it to overflow to -128
+    if (value === 0x7F) {
+        flags |= Flag.OVERFLOW;
+    }
+
+    state.f = to_uint8(flags);
+
+    return result;
+}
+
+// decrement a value, setting flags but not changing the value itself
+export const alu_decrement = (state: Z80State, value: uint8): uint8 => {
+    const result = to_uint8(value - 1);
+
+    let flags = compute_result_flags(result);
+    flags |= Flag.SUBTRACT;
+    flags |= get_flag(state, Flag.CARRY); // preserve carry flag
+
+    // borrow out of the bottom 4 bits
+    if (low_nibble(value) - 1 < 0) {
+        flags |= Flag.HALF_CARRY;
+    }
+
+    // the value was -128, so decrementing it caused it to overflow to 127
+    if (value === 0x80) {
+        flags |= Flag.OVERFLOW;
+    }
+
+    state.f = to_uint8(flags);
+
+    return result;
+}
+
+// adds two pairs together, setting flags but not changing either pair
+export const alu_add_pair = (state: Z80State, left: uint16, right: uint16): uint16 => {
+    const result_raw = left + right;
+    const result = to_uint16(result_raw);
+
+    // preserve sign, zero, and overflow flags
+    let flags = get_flag(state, Flag.SIGN | Flag.ZERO | Flag.OVERFLOW);
+
+    // carry out of the bottom 12 bits
+    if ((left & 0xFFF) + (right & 0xFFF) > 0xFFF) {
+        flags |= Flag.HALF_CARRY;
+    }
+
+    // carry out of all 16 bits
+    if (result_raw > 0xFFFF) {
+        flags |= Flag.CARRY;
+    }
+
+    state.f = to_uint8(flags);
+
+    return result;
 }

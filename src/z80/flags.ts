@@ -1,5 +1,5 @@
 import {Z80State} from "./state";
-import {to_uint8, uint8} from "../types";
+import {BoolNum, to_uint8, uint8} from "../types";
 
 export enum Flag {
     CARRY = 0x01,
@@ -12,8 +12,12 @@ export enum Flag {
     SIGN = 0x80
 }
 
+export const get_flag = (state: Z80State, flag: Flag) => {
+    return state.f & flag;
+}
+
 export const has_flag = (state: Z80State, flag: Flag): boolean => {
-    return (state.f & flag) !== 0;
+    return get_flag(state, flag) !== 0;
 };
 
 export const has_all_flags = (state: Z80State, flags: Flag): boolean => {
