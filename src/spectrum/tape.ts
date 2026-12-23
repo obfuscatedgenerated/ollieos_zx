@@ -10,7 +10,7 @@ export class Tape {
         let offset = 0;
         while (offset < file.length) {
             const length = file[offset] | (file[offset + 1] << 8);
-            this.#blocks.push(file.subarray(offset, offset + length + 2));
+            this.#blocks.push(file.subarray(offset + 2, offset + 2 + length));
             offset += length + 2;
         }
     }
