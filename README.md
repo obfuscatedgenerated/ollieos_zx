@@ -2,6 +2,54 @@
 
 A ZX Spectrum emulator for OllieOS.
 
+## Installation
+
+```
+pkg add zx
+```
+
+## Usage
+
+```
+zx [file]
+```
+
+With no file, it starts up in BASIC, just like turning on a real Spectrum. Give it a file to go straight into a game:
+
+| File   | What happens                                                |
+|--------|-------------------------------------------------------------|
+| `.tap` | Types `LOAD ""` for you and loads the tape almost instantly |
+| `.sna` | Carries on from where the snapshot was saved                |
+
+Only the 48K Spectrum is supported for now, so 128K games and snapshots won't work. Neither will tapes that use their own loading routine instead of the ROM's.
+
+### Keys
+
+Letters, numbers, Enter and Space are where you'd expect. The rest are:
+
+| Key                        | Spectrum key                    |
+|----------------------------|---------------------------------|
+| Left Shift                 | Caps Shift                      |
+| Right Shift or Ctrl        | Symbol Shift                    |
+| Backspace                  | Delete                          |
+| Escape                     | Break                           |
+| Caps Lock                  | Caps Lock                       |
+| Arrow keys                 | Cursor keys (Caps Shift + 5-8)  |
+| `'`                        | `"`                             |
+| `,` `.` `;` `-` `=` `/`    | The same symbols                |
+
+In BASIC, the flashing cursor shows what the next key will do. At a `K`, each letter types a whole command, so `P` gives you `PRINT`. At an `L`, you get normal letters.
+
+To try it out, type this, pressing Enter after each line:
+
+```
+10 PRINT "HELLO"
+20 GO TO 10
+RUN
+```
+
+`PRINT` is `P`, `GO TO` is `G` and `RUN` is `R`. Press Escape to stop it.
+
 ## Development
 
 ```
