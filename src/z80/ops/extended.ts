@@ -3,7 +3,8 @@ import {fetch_word} from "../fetch";
 import {get_pair, get_pair_index, set_pair} from "../operands";
 import {read_word, write_word} from "../words";
 import {alu_subtract} from "../alu";
-import {uint8} from "../../types";
+import {InterruptMode, uint8} from "../../types";
+import {stack_pop} from "../stack";
 
 const table = create_op_table("ED");
 
@@ -39,13 +40,47 @@ const negate_a: OpHandler = (state, bus, opcode) => {
     alu_subtract(state, old_a, 0);
 
     return 8;
-}
+};
+
+// returns and restores whether interrupts were on
+const return_from_interrupt: OpHandler = (state, bus, opcode) => {
+    state.pc = stack_pop(state, bus);
+    state.iff1 = state.iff2;
+
+    return 14;
+};
+
+const make_set_interrupt_mode_handler: (mode: InterruptMode) => OpHandler =
+    (mode) => (state, bus, opcode) => {
+        state.im = mode;
+        return 8;
+    };
 
 export const register_extended = () => {
     table.register_range(0x43, 0x73, store_pair_at_address, 16); // LD (nn),rr
     table.register_range(0x4B, 0x7B, load_pair_from_address, 16); // LD rr,(nn)
 
     table.register_range(0x44, 0x7C, negate_a, 8); // NEG
+
+    table.register_range(0x45, 0x7D, return_from_interrupt, 8); // RETN/RETI
+
+    const im_0 = make_set_interrupt_mode_handler(0);
+    const im_1 = make_set_interrupt_mode_handler(1);
+    const im_2 = make_set_interrupt_mode_handler(2);
+
+    // IM 0
+    table.register(0x46, im_0);
+    table.register(0x4E, im_0);
+    table.register(0x66, im_0);
+    table.register(0x6E, im_0);
+
+    // IM 1
+    table.register(0x56, im_1);
+    table.register(0x76, im_1);
+
+    // IM 2
+    table.register(0x5E, im_2);
+    table.register(0x7E, im_2);
 
     register_subtable(0xED, table);
 };
