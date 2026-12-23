@@ -15,6 +15,7 @@ import {alu_add_pair_with_carry, alu_subtract, alu_subtract_pair_with_carry} fro
 import {InterruptMode, to_uint16, to_uint8, uint8} from "../../types";
 import {stack_pop} from "../stack";
 import {compute_parity_flag, compute_result_flags, Flag, get_flag} from "../flags";
+import {register_ext_blocks} from "./ext_blocks";
 
 const table = create_op_table("ED");
 
@@ -248,6 +249,8 @@ export const register_extended = () => {
 
     table.register(0x77, unused);
     table.register(0x7F, unused);
+
+    register_ext_blocks(table);
 
     register_subtable(0xED, table);
 };
