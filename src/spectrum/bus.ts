@@ -2,7 +2,8 @@ import {Bus} from "../z80";
 import {to_uint8, uint16, uint8} from "../types";
 import {SpectrumKeyboard} from "./keyboard";
 
-const ROM_SIZE = 0x4000;
+export const ROM_SIZE = 0x4000;
+export const RAM_SIZE = 0xC000;
 
 // the ULA (keyboard, border, beeper and tape) only checks the lowest address bit
 const is_ula_port = (address: uint16): boolean => (address & 1) === 0;
@@ -19,6 +20,14 @@ export class SpectrumBus implements Bus {
         }
 
         this.#memory.set(rom, 0x0000);
+    }
+
+    load_ram(ram: Uint8Array) {
+        if (ram.length > RAM_SIZE) {
+            throw new Error(`RAM should be at most ${RAM_SIZE} bytes (got ${ram.length})`);
+        }
+
+        this.#memory.set(ram, ROM_SIZE);
     }
 
     read_memory(address: uint16): uint8 {

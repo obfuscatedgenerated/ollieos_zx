@@ -12,13 +12,15 @@ const MAX_TIME_OWED = FRAME_TIME * 5;
 export default {
     name: "zx",
     description: "ZX Spectrum emulator",
-    usage_suffix: "",
-    arg_descriptions: {},
+    usage_suffix: "[snapshot]",
+    arg_descriptions: {
+        "snapshot": "Optional .sna format snapshot file to load on startup",
+    },
     compat: "3.0.0",
     needs_dom: true,
     main: async (data) => {
         // extract from data to make code less verbose
-        const { kernel, term, process } = data;
+        const { kernel, term, process, args } = data;
 
         const fs = kernel.get_fs();
 
@@ -98,6 +100,17 @@ export default {
 
         wind.show();
         animation_id = requestAnimationFrame(on_animation_frame);
+
+        if (args.length > 0) {
+            const snapshot_path = args[0];
+            if (!(await fs.exists(snapshot_path))) {
+                term.writeln(`Snapshot file ${snapshot_path} does not exist`);
+                return 1;
+            }
+
+            const snapshot = await fs.read_file(snapshot_path, true) as Uint8Array;
+            machine.load_snapshot(snapshot);
+        }
 
         await wind.wait_for_event("close");
         cancelAnimationFrame(animation_id);

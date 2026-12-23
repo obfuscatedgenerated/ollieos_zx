@@ -1,5 +1,6 @@
 import {create_state, interrupt, step} from "../z80";
 import {SpectrumBus} from "./bus";
+import {load_sna} from "./snapshot";
 
 const CYCLES_PER_LINE = 224;
 const LINES_PER_FRAME = 312;
@@ -32,6 +33,11 @@ export class ZXSpectrum {
 
         this.#extra_cycles = cycles - CYCLES_PER_FRAME;
         this.#frame_count++;
+    }
+
+    load_snapshot(file: Uint8Array) {
+        load_sna(file, this.#state, this.#bus);
+        this.#extra_cycles = 0;
     }
 
     get screen_memory(): Uint8Array {
