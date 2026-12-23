@@ -1,7 +1,12 @@
 import type { Program } from "ollieos/types";
 import {ZXSpectrum} from "./spectrum/machine";
+import {draw_screen, HEIGHT, WIDTH} from "./spectrum/screen";
 
 const ROM_PATH = "/usr/lib/zx/48.rom";
+
+// 50 frames a second, in milliseconds
+const FRAME_TIME = 1000 / 50;
+const MAX_TIME_OWED = FRAME_TIME * 5;
 
 export default {
     name: "zx",
@@ -9,9 +14,10 @@ export default {
     usage_suffix: "",
     arg_descriptions: {},
     compat: "3.0.0",
+    needs_dom: true,
     main: async (data) => {
         // extract from data to make code less verbose
-        const { kernel, term } = data;
+        const { kernel, term, process } = data;
 
         const fs = kernel.get_fs();
 
@@ -23,20 +29,57 @@ export default {
         const rom = await fs.read_file(ROM_PATH, true) as Uint8Array;
         const machine = new ZXSpectrum(rom);
 
-        for (let i = 0; i < 200; i++) {
-            machine.run_frame();
+        const wind = await process.create_window();
+
+        wind.title =  "ZX";
+        wind.width = "768px";
+        wind.height = "calc(576px + 2em)"; // TODO: height maybe shouldnt include titlebar...
+        wind.center();
+
+        const canvas = document.createElement("canvas");
+        canvas.width = WIDTH;
+        canvas.height = HEIGHT;
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.objectFit = "contain";
+        canvas.style.imageRendering = "pixelated";
+
+        wind.dom.appendChild(canvas);
+
+        const context = canvas.getContext("2d");
+        if (!context) {
+            throw new Error("Failed to acquire context");
         }
 
-        const PIXEL_BYTES = 6144;
+        const image_data = context.createImageData(WIDTH, HEIGHT);
+        const pixels = new Uint32Array(image_data.data.buffer);
 
-        let drawn_bytes = 0;
-        for (const value of machine.screen_memory.subarray(0, PIXEL_BYTES)) {
-            if (value !== 0) {
-                drawn_bytes++;
+        let last_time = performance.now();
+        let time_owed = 0;
+        let animation_id = 0;
+
+        const on_animation_frame = (time: number) => {
+            // capped, so it doesn't race to catch up after the tab's been in the background
+            time_owed = Math.min(time_owed + time - last_time, MAX_TIME_OWED);
+            last_time = time;
+
+            while (time_owed >= FRAME_TIME) {
+                machine.run_frame();
+                time_owed -= FRAME_TIME;
             }
-        }
 
-        term.writeln(`${drawn_bytes} screen bytes drawn`);
+            const flash_swapped = (machine.frame_count & 16) !== 0;
+            draw_screen(machine.screen_memory, pixels, flash_swapped);
+            context.putImageData(image_data, 0, 0);
+
+            animation_id = requestAnimationFrame(on_animation_frame);
+        };
+
+        wind.show();
+        animation_id = requestAnimationFrame(on_animation_frame);
+
+        await wind.wait_for_event("close");
+        cancelAnimationFrame(animation_id);
 
         return 0;
     }

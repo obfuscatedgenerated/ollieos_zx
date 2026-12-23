@@ -13,6 +13,7 @@ export class ZXSpectrum {
     readonly #bus: SpectrumBus;
 
     #extra_cycles = 0;
+    #frame_count = 0;
 
     constructor(rom: Uint8Array) {
         this.#bus = new SpectrumBus(rom);
@@ -30,9 +31,14 @@ export class ZXSpectrum {
         }
 
         this.#extra_cycles = cycles - CYCLES_PER_FRAME;
+        this.#frame_count++;
     }
 
     get screen_memory(): Uint8Array {
         return this.#bus.screen_memory;
+    }
+
+    get frame_count() {
+        return this.#frame_count;
     }
 }
