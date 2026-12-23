@@ -11,7 +11,8 @@ import {
 } from "../operands";
 import {fetch_byte, fetch_word} from "../fetch";
 import {stack_pop, stack_push} from "../stack";
-import {to_uint16, to_uint8} from "../../types";
+import {to_uint8} from "../../types";
+import {read_word, write_word} from "../words";
 
 // copies one register to another (either can be the memory at HL)
 const load_register: OpHandler = (state, bus, opcode) => {
@@ -98,27 +99,21 @@ const load_a_from_pair: OpHandler = (state, bus, opcode) => {
     return 7;
 }
 
-// writes hl to a fixed address low byte first, then high byte
+// writes hl to a fixed address
 const store_hl_at_fixed_address: OpHandler = (state, bus, opcode) => {
     const address = fetch_word(state, bus);
-    const hl = get_pair(state, Pair.HL);
-
-    bus.write_memory(address, to_uint8(hl));
-    bus.write_memory(to_uint16(address + 1), to_uint8(hl >> 8));
+    write_word(bus, address, get_pair(state, Pair.HL));
 
     return 16;
-}
+};
 
-// loads hl from a fixed address low byte first, then high byte
+// loads hl from a fixed address
 const load_hl_from_fixed_address: OpHandler = (state, bus, opcode) => {
     const address = fetch_word(state, bus);
-    const low = bus.read_memory(address);
-    const high = bus.read_memory(to_uint16(address + 1));
-
-    set_pair(state, Pair.HL, to_uint16((high << 8) | low));
+    set_pair(state, Pair.HL, read_word(bus, address));
 
     return 16;
-}
+};
 
 // writes a to a fixed address
 const store_a_at_fixed_address: OpHandler = (state, bus, opcode) => {

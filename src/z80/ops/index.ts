@@ -5,6 +5,7 @@ import {register_arithmetic} from "./arithmetic";
 import {register_accumulator} from "./accumulator";
 import {register_control} from "./control";
 import {register_bit} from "./bits";
+import {register_extended} from "./extended";
 
 // NOP
 register(0x00, () => 4);
@@ -17,5 +18,8 @@ register_control();
 
 // 0xCB
 register_bit();
+
+// 0xED
+register_extended();
 
 export {_internal_handle as handle} from "./registry";
