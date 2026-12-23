@@ -4,7 +4,7 @@ import {load_sna} from "./snapshot";
 import {CYCLES_PER_FRAME} from "./consts";
 import {Beeper} from "./beeper";
 import {Tape} from "./tape";
-import {load_next_block, LOAD_ROUTINE} from "./tape_loader";
+import {load_next_block, LOAD_ROUTINE, type_load_command} from "./tape_loader";
 
 // how long the interrupt signal stays on at the start of a frame
 const INTERRUPT_CYCLES = 32;
@@ -15,6 +15,7 @@ export class ZXSpectrum {
     readonly #beeper = new Beeper();
 
     #tape: Tape | null = null;
+    #tape_inserted_at = 0;
 
     #extra_cycles = 0;
     #frame_count = 0;
@@ -24,6 +25,10 @@ export class ZXSpectrum {
     }
 
     run_frame() {
+        if (this.#tape) {
+            type_load_command(this.#bus.keyboard, this.#frame_count - this.#tape_inserted_at);
+        }
+
         let cycles = this.#extra_cycles;
 
         while (cycles < CYCLES_PER_FRAME) {
@@ -54,6 +59,7 @@ export class ZXSpectrum {
 
     insert_tape(file: Uint8Array) {
         this.#tape = new Tape(file);
+        this.#tape_inserted_at = this.#frame_count;
     }
 
     take_beeper_samples(): Float32Array<ArrayBuffer> {
