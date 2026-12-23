@@ -1,10 +1,20 @@
 import {create_op_table, OpHandler, register_subtable} from "./registry";
 import {fetch_word} from "../fetch";
-import {get_pair, get_pair_index, set_pair} from "../operands";
+import {
+    get_high_index,
+    get_operand,
+    get_pair,
+    get_pair_index,
+    OPERAND_AT_HL,
+    Pair,
+    set_operand,
+    set_pair
+} from "../operands";
 import {read_word, write_word} from "../words";
-import {alu_subtract} from "../alu";
-import {InterruptMode, uint8} from "../../types";
+import {alu_add_pair_with_carry, alu_subtract, alu_subtract_pair_with_carry} from "../alu";
+import {InterruptMode, to_uint16, to_uint8, uint8} from "../../types";
 import {stack_pop} from "../stack";
+import {compute_parity_flag, compute_result_flags, Flag, get_flag} from "../flags";
 
 const table = create_op_table("ED");
 
@@ -68,6 +78,131 @@ const load_r_from_a: OpHandler = (state, bus, opcode) => {
     return 9;
 };
 
+// copies i to a, setting flags
+const load_a_from_i: OpHandler = (state, bus, opcode) => {
+    state.a = state.i;
+
+    let flags = compute_result_flags(state.a);
+    flags |= get_flag(state, Flag.CARRY);
+
+    if (state.iff2 === 1) {
+        flags |= Flag.PARITY;
+    }
+
+    state.f = to_uint8(flags);
+
+    return 9;
+};
+
+// copies r to a, setting flags
+const load_a_from_r: OpHandler = (state, bus, opcode) => {
+    state.a = state.r;
+
+    let flags = compute_result_flags(state.a);
+    flags |= get_flag(state, Flag.CARRY);
+
+    if (state.iff2 === 1) {
+        flags |= Flag.PARITY;
+    }
+
+    state.f = to_uint8(flags);
+
+    return 9;
+};
+
+// reads the port addressed in BC into a register (for index 6, set flags only)
+const input_operand: OpHandler = (state, bus, opcode) => {
+    const operand_index = get_high_index(opcode);
+
+    const bc = get_pair(state, Pair.BC);
+    const value = bus.read_port(bc);
+
+    if (operand_index !== OPERAND_AT_HL) {
+        set_operand(state, bus, operand_index, value);
+    }
+
+    let flags = compute_result_flags(value);
+    flags |= compute_parity_flag(value);
+    flags |= get_flag(state, Flag.CARRY);
+
+    state.f = to_uint8(flags);
+
+    return 12;
+};
+
+// writes to the port addressed in BC from a register (for index 6, set flags only)
+const output_operand: OpHandler = (state, bus, opcode) => {
+    const operand_index = get_high_index(opcode);
+    const value = operand_index === OPERAND_AT_HL ? to_uint8(0) : get_operand(state, bus, operand_index);
+
+    const bc = get_pair(state, Pair.BC);
+    bus.write_port(bc, value);
+
+    return 12;
+};
+
+// adds a pair and carry to HL
+const add_pair_to_hl_carry: OpHandler = (state, bus, opcode) => {
+    const pair = get_pair(state, get_pair_index(opcode));
+    const hl = get_pair(state, Pair.HL);
+    const carry = get_flag(state, Flag.CARRY);
+
+    set_pair(state, Pair.HL, alu_add_pair_with_carry(state, hl, pair, carry));
+
+    return 15;
+};
+
+// subtracts a pair and carry from HL
+const subtract_pair_from_hl_carry: OpHandler = (state, bus, opcode) => {
+    const pair = get_pair(state, get_pair_index(opcode));
+    const hl = get_pair(state, Pair.HL);
+    const carry = get_flag(state, Flag.CARRY);
+
+    set_pair(state, Pair.HL, alu_subtract_pair_with_carry(state, hl, pair, carry));
+
+    return 15;
+};
+
+// rotate 3 hex digits right (low digit of a, both digits of the memory addressed by hl)
+const rotate_right: OpHandler = (state, bus, opcode) => {
+    const hl = get_pair(state, Pair.HL);
+    const value = bus.read_memory(hl);
+
+    const a_result = to_uint8((state.a & 0xF0) | (value & 0xF));
+    const hl_result = to_uint8(((state.a & 0xF) << 4) | (value >> 4));
+
+    let flags = compute_result_flags(a_result);
+    flags |= compute_parity_flag(a_result);
+    flags |= get_flag(state, Flag.CARRY);
+
+    state.f = to_uint8(flags);
+
+    state.a = a_result;
+    bus.write_memory(hl, hl_result);
+
+    return 18;
+};
+
+// rotate 3 hex digits left (low digit of a, both digits of the memory addressed by hl)
+const rotate_left: OpHandler = (state, bus, opcode) => {
+    const hl = get_pair(state, Pair.HL);
+    const value = bus.read_memory(hl);
+
+    const a_result = to_uint8((state.a & 0xF0) | (value >> 4));
+    const hl_result = to_uint8(((value & 0xF) << 4) | (state.a & 0xF));
+
+    let flags = compute_result_flags(a_result);
+    flags |= compute_parity_flag(a_result);
+    flags |= get_flag(state, Flag.CARRY);
+
+    state.f = to_uint8(flags);
+
+    state.a = a_result;
+    bus.write_memory(hl, hl_result);
+
+    return 18;
+};
+
 const unused: OpHandler = () => 8;
 
 export const register_extended = () => {
@@ -98,6 +233,18 @@ export const register_extended = () => {
 
     table.register(0x47, load_i_from_a); // LD I,A
     table.register(0x4F, load_r_from_a); // LD R,A
+
+    table.register(0x57, load_a_from_i); // LD A,I
+    table.register(0x5F, load_a_from_r); // LD A,R
+
+    table.register_range(0x40, 0x78, input_operand, 8); // IN r,(c)
+    table.register_range(0x41, 0x79, output_operand, 8); // OUT (c),r
+
+    table.register_range(0x4A, 0x7A, add_pair_to_hl_carry, 16); // ADC HL,rr
+    table.register_range(0x42, 0x72, subtract_pair_from_hl_carry, 16); // SBC HL,rr
+
+    table.register(0x67, rotate_right); // RRD
+    table.register(0x6F, rotate_left); // RLD
 
     table.register(0x77, unused);
     table.register(0x7F, unused);

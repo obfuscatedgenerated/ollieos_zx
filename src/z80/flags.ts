@@ -1,5 +1,5 @@
 import {Z80State} from "./state";
-import {BoolNum, to_uint8, uint8} from "../types";
+import {BoolNum, to_uint8, uint16, uint8} from "../types";
 
 export enum Flag {
     CARRY = 0x01,
@@ -12,8 +12,8 @@ export enum Flag {
     SIGN = 0x80
 }
 
-export const get_flag = (state: Z80State, flag: Flag) => {
-    return state.f & flag;
+export const get_flag = (state: Z80State, flag: Flag): BoolNum => {
+    return state.f & flag as BoolNum;
 }
 
 export const has_flag = (state: Z80State, flag: Flag): boolean => {
@@ -47,6 +47,15 @@ export const compute_result_flags = (value: uint8) => {
 
     // if 0x80 is in result, then set flag 0x80 (convenient!)
     return value & Flag.SIGN;
+};
+
+// sign and zero for a 16 bit result
+export const compute_pair_result_flags = (value: uint16): number => {
+    if (value === 0) {
+        return Flag.ZERO;
+    }
+
+    return (value & 0x8000) !== 0 ? Flag.SIGN : 0;
 };
 
 export const compute_parity_flag = (value: uint8) => {

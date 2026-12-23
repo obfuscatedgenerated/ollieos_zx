@@ -1,6 +1,6 @@
 import {BoolNum, to_uint16, to_uint8, uint16, uint8} from "../types";
 import {Z80State} from "./state";
-import {compute_parity_flag, compute_result_flags, Flag, get_flag, has_flag} from "./flags";
+import {compute_pair_result_flags, compute_parity_flag, compute_result_flags, Flag, get_flag, has_flag} from "./flags";
 
 // bottom 4 bits
 const low_nibble = (value: uint8): number => value & 0xF;
@@ -169,3 +169,64 @@ export const alu_add_pair = (state: Z80State, left: uint16, right: uint16): uint
 
     return result;
 }
+
+// bottom 12 bits
+const low_12_bits = (value: uint16): number => value & 0xFFF;
+
+// whether one is negative and the other isn't, when treated as signed
+const pair_signs_differ = (left: uint16, right: uint16): boolean => ((left ^ right) & 0x8000) !== 0;
+
+// adds two pairs and carry, returning the result and setting every flag (unlike alu_add_pair)
+export const alu_add_pair_with_carry = (state: Z80State, left: uint16, right: uint16, carry: BoolNum): uint16 => {
+    const result_raw = left + right + carry;
+    const result = to_uint16(result_raw);
+
+    let flags = compute_pair_result_flags(result);
+
+    // carry out of the bottom 12 bits
+    if (low_12_bits(left) + low_12_bits(right) + carry > 0xFFF) {
+        flags |= Flag.HALF_CARRY;
+    }
+
+    // both inputs have the same sign, but the result doesn't
+    if (!pair_signs_differ(left, right) && pair_signs_differ(left, result)) {
+        flags |= Flag.OVERFLOW;
+    }
+
+    // carry out of all 16 bits
+    if (result_raw > 0xFFFF) {
+        flags |= Flag.CARRY;
+    }
+
+    state.f = to_uint8(flags);
+
+    return result;
+};
+
+// subtracts a pair and carry from another pair, returning the result and setting every flag
+export const alu_subtract_pair_with_carry = (state: Z80State, left: uint16, right: uint16, carry: BoolNum): uint16 => {
+    const result_raw = left - right - carry;
+    const result = to_uint16(result_raw);
+
+    let flags = compute_pair_result_flags(result);
+    flags |= Flag.SUBTRACT;
+
+    // borrow out of the bottom 12 bits
+    if (low_12_bits(left) - low_12_bits(right) - carry < 0) {
+        flags |= Flag.HALF_CARRY;
+    }
+
+    // both inputs have different signs, and the result has a different sign than left
+    if (pair_signs_differ(left, right) && pair_signs_differ(left, result)) {
+        flags |= Flag.OVERFLOW;
+    }
+
+    // borrow out of all 16 bits
+    if (result_raw < 0) {
+        flags |= Flag.CARRY;
+    }
+
+    state.f = to_uint8(flags);
+
+    return result;
+};
