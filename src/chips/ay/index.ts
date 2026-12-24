@@ -48,6 +48,20 @@ export class AYChip {
         {counter: 0, outputting: false},
     ];
 
+    readonly #noise = {
+        counter: 0,
+        // 17 random bits, the lowest is the output, and it'd be stuck if it was ever 0
+        shift_register: 1,
+    };
+
+    readonly #envelope = {
+        counter: 0,
+        // steps since it was last restarted
+        position: 0,
+    };
+
+    #slow_tick = false;
+
     constructor(cycles_per_tick: number) {
         this.#cycles_per_tick = cycles_per_tick;
     }
@@ -68,7 +82,7 @@ export class AYChip {
         for (let channel_idx = 0; channel_idx < this.#channels.length; channel_idx++) {
             const channel = this.#channels[channel_idx];
 
-            let period = this.#registers[channel_idx * 2] | (this.#registers[channel_idx * 2 + 1] << 8);
+            let period = this.#registers[RegisterGroup.TONE_PERIOD + channel_idx * 2] | (this.#registers[RegisterGroup.TONE_PERIOD + channel_idx * 2 + 1] << 8);
             if (period === 0) {
                 period = 1;
             }
@@ -79,6 +93,24 @@ export class AYChip {
                 channel.counter = 0;
                 channel.outputting = !channel.outputting;
             }
+        }
+
+        this.#slow_tick = !this.#slow_tick;
+
+        // noise and envelopes run every other tick
+        if (!this.#slow_tick) {
+            return;
+        }
+
+        const noise_period = this.#registers[RegisterGroup.NOISE_PERIOD] || 1;
+        const new_noise_count = ++this.#noise.counter;
+
+        if (new_noise_count >= noise_period) {
+            this.#noise.counter = 0;
+
+            const sr = this.#noise.shift_register;
+            const bit = (sr ^ (sr >> 3)) &1;
+            this.#noise.shift_register = (sr >> 1) | (bit << 16);
         }
     }
 
@@ -95,10 +127,15 @@ export class AYChip {
         let sum = 0;
 
         for (let channel_idx = 0; channel_idx < this.#channels.length; channel_idx++) {
-            const channel_disabled = this.#registers[RegisterGroup.MIXER] & (1 << channel_idx);
-            const channel_on = channel_disabled !== 0 || this.#channels[channel_idx].outputting;
+            // disabling a channel holds it at 1
 
-            if (!channel_on) {
+            const tone_disabled = (this.#registers[RegisterGroup.MIXER] & (1 << channel_idx)) !== 0;
+            const tone_on = tone_disabled || this.#channels[channel_idx].outputting;
+
+            const noise_disabled = (this.#registers[RegisterGroup.MIXER] & (1 << (channel_idx + 3))) !== 0;
+            const noise_on = noise_disabled || (this.#noise.shift_register & 1) !== 0;
+
+            if (!tone_on || !noise_on) {
                 continue;
             }
 
