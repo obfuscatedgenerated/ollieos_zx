@@ -71,6 +71,12 @@ export class AYChip {
     }
 
     write(value: number) {
+        // writing the shape restarts the envelope
+        if (this.#selected_reg === RegisterGroup.ENVELOPE_SHAPE) {
+            this.#envelope.counter = 0;
+            this.#envelope.position = 0;
+        }
+
         this.#registers[this.#selected_reg] = value & REGISTER_MASKS[this.#selected_reg];
     }
 
@@ -112,6 +118,17 @@ export class AYChip {
             const bit = (sr ^ (sr >> 3)) &1;
             this.#noise.shift_register = (sr >> 1) | (bit << 16);
         }
+
+        const envelope_low = this.#registers[RegisterGroup.ENVELOPE_PERIOD];
+        const envelope_high = this.#registers[RegisterGroup.ENVELOPE_PERIOD + 1];
+        const envelope_period = (envelope_low | (envelope_high << 8)) || 1;
+
+        const new_env_count = ++this.#envelope.counter;
+
+        if (new_env_count >= envelope_period) {
+            this.#envelope.counter = 0;
+            this.#envelope.position++;
+        }
     }
 
     run(cycles: number) {
@@ -123,8 +140,40 @@ export class AYChip {
         }
     }
 
+    get_envelope_level(): number {
+        const shape = this.#registers[RegisterGroup.ENVELOPE_SHAPE];
+        const position = this.#envelope.position;
+
+        const continues = (shape & 8) !== 0;
+        const attack = (shape & 4) !== 0;
+        const alternate = (shape & 2) !== 0;
+        const hold = (shape & 1) !== 0;
+
+        // each cycle is 16 steps
+        const step = position & 15;
+        const cycle = position >> 4;
+
+        if (cycle > 0) {
+            if (!continues) {
+                return 0;
+            }
+
+            if (hold) {
+                return attack !== alternate ? 15 : 0;
+            }
+        }
+
+        // alternating swaps direction on every odd cycle
+        const swapped = alternate && (cycle & 1) === 1;
+        const rising = attack !== swapped;
+
+        return rising ? step : 15 - step;
+    }
+
     get_level(): number {
         let sum = 0;
+
+        const envelope_level = this.get_envelope_level();
 
         for (let channel_idx = 0; channel_idx < this.#channels.length; channel_idx++) {
             // disabling a channel holds it at 1
@@ -139,8 +188,11 @@ export class AYChip {
                 continue;
             }
 
-            const volume = VOLUMES[this.#registers[RegisterGroup.VOLUME + channel_idx] & 0x0F];
-            sum += volume;
+            // bit 4 means use the envelope instead of the fixed volume
+            const volume = this.#registers[RegisterGroup.VOLUME + channel_idx];
+            const uses_envelope = (volume & 0x10) !== 0;
+
+            sum += VOLUMES[uses_envelope ? envelope_level : volume & 0x0F];
         }
 
         return sum / this.#channels.length;
