@@ -24,7 +24,8 @@ const externals = {};
 
 // EDIT THIS ARRAY TO DEFINE ADDITIONAL FILES TO BE INCLUDED IN THE PACKAGE
 const additional_files = [
-    {local_path: "./roms/48.rom", pkg_path: "48.rom", binary: true}
+    {local_path: "./roms/48.rom", pkg_path: "48.rom", binary: true},
+    {local_path: "./roms/128.rom", pkg_path: "128.rom", binary: true}
 ];
 
 // EDIT THIS OBJECT TO DEFINE TRIGGERS TO RUN ON INSTALL/REMOVAL

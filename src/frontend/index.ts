@@ -7,14 +7,16 @@ import {get_loader} from "./loaders";
 import {attach_input} from "./input";
 import {start_loop} from "./loop";
 import {create_status_messages} from "./status";
+import {MODELS} from "../spectrum/models";
 
-const ROM_PATH = "/usr/lib/zx/48.rom";
+const DATA_PATH = "/usr/lib/zx/";
 
 export default {
     name: "zx",
     description: "ZX Spectrum emulator",
-    usage_suffix: "[snapshot/tape]",
+    usage_suffix: "<48|128> [snapshot/tape]",
     arg_descriptions: {
+        "48|128": "Which ZX Spectrum model to emulate, e.g. zx 48 to emulate the 48k model",
         "snapshot/tape": "Optional .sna format snapshot or .tap/.tzx format tape file to load on startup",
     },
     compat: "3.0.0",
@@ -25,17 +27,29 @@ export default {
 
         const fs = kernel.get_fs();
 
-        if (!(await fs.exists(ROM_PATH))) {
+        if (args.length === 0) {
+            term.writeln("Specify a model, e.g. zx 48");
+            return 1;
+        }
+
+        const model = MODELS[args[0]];
+        if (!model) {
+            term.writeln(`Invalid model ${args[0]}. Pass either 48 or 128.`);
+            return 1;
+        }
+
+        const rom_path = fs.join(DATA_PATH, model.rom_file);
+        if (!(await fs.exists(rom_path))) {
             term.writeln("Missing ROM! Please reinstall the package.");
             return 1;
         }
 
-        const rom = await fs.read_file(ROM_PATH, true) as Uint8Array;
-        const machine = new ZXSpectrum(rom);
+        const rom_data = await fs.read_file(rom_path, true) as Uint8Array;
+        const machine = new ZXSpectrum(model, rom_data);
 
         let title: string | null = null;
-        if (args.length > 0) {
-            const path = args[0];
+        if (args.length > 1) {
+            const path = args[1];
             if (!(await fs.exists(path))) {
                 term.writeln(`File ${path} does not exist`);
                 return 1;

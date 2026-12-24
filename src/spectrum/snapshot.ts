@@ -1,17 +1,19 @@
 import {Z80State, stack_pop} from "../chips/z80";
-import {RAM_SIZE, SpectrumBus} from "./bus";
+import {BANK_SIZE, SpectrumBus} from "./bus";
 import {to_uint16, to_uint8} from "../types";
 
 const HEADER_SIZE = 27;
-const SIZE = HEADER_SIZE + RAM_SIZE;
+const SIZE = HEADER_SIZE + (BANK_SIZE * 3);
 
 export const load_sna = (file: Uint8Array, state: Z80State, bus: SpectrumBus) => {
     if (file.length !== SIZE) {
         throw new Error(`Snapshot must be exactly ${SIZE} bytes (got ${file.length})`);
     }
 
-    // ram is after headers
-    bus.load_ram(file.subarray(HEADER_SIZE));
+    // ram is after headers, 3x 16KB banks
+    bus.load_bank(5, file.subarray(HEADER_SIZE, HEADER_SIZE + BANK_SIZE));
+    bus.load_bank(2, file.subarray(HEADER_SIZE + BANK_SIZE, HEADER_SIZE + BANK_SIZE * 2));
+    bus.load_bank(0, file.subarray(HEADER_SIZE + BANK_SIZE * 2, HEADER_SIZE + BANK_SIZE * 3));
 
     const byte_at = (offset: number) => to_uint8(file[offset]);
 

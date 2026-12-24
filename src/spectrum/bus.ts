@@ -3,9 +3,10 @@ import {to_uint8, uint16, uint8} from "../types";
 import {SpectrumKeyboard} from "./keyboard";
 import {KempstonJoystick} from "./joystick";
 import {AYChip} from "../chips/ay";
+import {Model} from "./models";
 
-export const ROM_SIZE = 0x4000;
-export const RAM_SIZE = 0xC000;
+export const BANK_SIZE = 0x4000;
+const BANK_COUNT = 8;
 
 // the ULA (keyboard, border, beeper and tape) only checks the lowest address bit
 const is_ula_port = (address: uint16): boolean => (address & 1) === 0;
@@ -15,8 +16,16 @@ const is_kempston_port = (address: uint16): boolean => (address & 0x20) === 0;
 const is_ay_select_port = (address: uint16): boolean => (address & 0xC002) === 0xC000;
 const is_ay_data_port = (address: uint16): boolean => (address & 0xC002) === 0x8000;
 
+const is_paging_port = (address: uint16): boolean => (address & 0x8002) === 0;
+
 export class SpectrumBus implements Bus {
-    #memory = new Uint8Array(0x10000);
+    readonly #rom: Uint8Array;
+    #ram = new Uint8Array(BANK_SIZE * BANK_COUNT);
+
+    #bank = 0;
+    #rom_index = 0;
+    #screen_bank = 5;
+    #paging_locked: boolean;
 
     readonly keyboard = new SpectrumKeyboard();
     readonly joystick = new KempstonJoystick();
@@ -25,33 +34,60 @@ export class SpectrumBus implements Bus {
     border = 7;
     speaker_on = false;
 
-    constructor(rom: Uint8Array) {
-        if (rom.length !== ROM_SIZE) {
-            throw new Error(`ROM should be ${ROM_SIZE} bytes (got ${rom.length})`);
+    constructor(model: Omit<Model, "rom_file">, rom: Uint8Array) {
+        const expected_size = BANK_SIZE * model.rom_count;
+        if (rom.length !== expected_size) {
+            throw new Error(`ROM should be ${expected_size} bytes (got ${rom.length})`);
         }
 
-        this.#memory.set(rom, 0x0000);
+        this.#rom = rom;
+        this.#paging_locked = !model.has_paging;
     }
 
-    load_ram(ram: Uint8Array) {
-        if (ram.length > RAM_SIZE) {
-            throw new Error(`RAM should be at most ${RAM_SIZE} bytes (got ${ram.length})`);
+    load_bank(bank: number, bytes: Uint8Array) {
+        if (!Number.isInteger(bank) || bank < 0 || bank >= BANK_COUNT) {
+            throw new Error(`Invalid bank ${bank}`);
         }
 
-        this.#memory.set(ram, ROM_SIZE);
+        if (bytes.length > BANK_SIZE) {
+            throw new Error(`Bank should be at most ${BANK_SIZE} bytes (got ${bytes.length})`);
+        }
+
+        this.#ram.set(bytes, bank * BANK_SIZE);
+    }
+
+    #get_bank(address: uint16): number {
+        if (address < 0x8000) {
+            return 5;
+        }
+
+        if (address < 0xC000) {
+            return 2;
+        }
+
+        return this.#bank;
+    }
+
+    #get_ram_index(address: uint16): number {
+        return this.#get_bank(address) * BANK_SIZE + address % BANK_SIZE;
     }
 
     read_memory(address: uint16): uint8 {
-        return to_uint8(this.#memory[address]);
+        if (address < BANK_SIZE) {
+            // they are asking for rom
+            return to_uint8(this.#rom[this.#rom_index * BANK_SIZE + address]);
+        }
+
+        return to_uint8(this.#ram[this.#get_ram_index(address)]);
     }
 
     write_memory(address: uint16, value: uint8): void {
-        if (address < ROM_SIZE) {
+        if (address < BANK_SIZE) {
             // drop writes to rom silently
             return;
         }
 
-        this.#memory[address] = value;
+        this.#ram[this.#get_ram_index(address)] = value;
     }
 
     #read_ula(address: uint16): uint8 {
@@ -81,6 +117,14 @@ export class SpectrumBus implements Bus {
             this.speaker_on = (value & 0x10) !== 0;
         }
 
+        // once locked, paging stays how it is until a reset
+        if (is_paging_port(address) && !this.#paging_locked) {
+            this.#bank = value & 7;
+            this.#screen_bank = (value & 8) !== 0 ? 7 : 5;
+            this.#rom_index = (value & 0x10) !== 0 ? 1 : 0;
+            this.#paging_locked = (value & 0x20) !== 0;
+        }
+
         if (is_ay_select_port(address)) {
             this.ay.select(value);
         }
@@ -92,6 +136,11 @@ export class SpectrumBus implements Bus {
 
     // live view of screen memory, 6144 bytes of pixels then 768 of colours
     get screen_memory(): Uint8Array {
-        return this.#memory.subarray(0x4000, 0x5B00);
+        const start = this.#screen_bank * BANK_SIZE;
+        return this.#ram.subarray(start, start + 0x1B00);
+    }
+
+    get has_48_basic() {
+        return this.#rom_index === this.#rom.length / BANK_SIZE - 1;
     }
 }

@@ -11,17 +11,17 @@ pkg add zx
 ## Usage
 
 ```
-zx [file]
+zx <48|128> [file]
 ```
 
-With no file, it starts up in BASIC, just like turning on a real Spectrum. Give it a file to go straight into a game:
+With no file, it starts up in BASIC (for the 48k) or the menu (for 128k), just like turning on a real Spectrum. Give it a file to go straight into a game:
 
 | File           | What happens                                                |
 |----------------|-------------------------------------------------------------|
 | `.tap`, `.tzx` | Types `LOAD ""` for you and loads the tape almost instantly |
 | `.sna`         | Carries on from where the snapshot was saved                |
 
-Only the 48K Spectrum is supported for now, so 128K games and snapshots won't work. Neither will tapes that use their own loading routine instead of the ROM's.
+Ttapes that use their own loading routine instead of the ROM's do not currently work as we rely on tape traps rather than genuine tape playback.
 
 ### Keys
 

@@ -1,3 +1,0 @@
-export const CYCLES_PER_LINE = 224;
-export const LINES_PER_FRAME = 312;
-export const CYCLES_PER_FRAME = CYCLES_PER_LINE * LINES_PER_FRAME;
