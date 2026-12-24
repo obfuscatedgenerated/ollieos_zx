@@ -15,7 +15,7 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.19.43",
-    "concurrently": "^9.2.1",
+    "concurrently": "^9.2.5",
     "ollieos": "github:obfuscatedgenerated/obfuscatedgenerated.github.io#types",
     "ollieos_pkgbuild": "github:obfuscatedgenerated/ollieos_pkgbuild",
     "tsx": "^4.23.16",
