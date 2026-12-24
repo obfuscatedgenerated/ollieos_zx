@@ -1,7 +1,7 @@
 import type { Program } from "ollieos/types";
 import {ZXSpectrum} from "./spectrum/machine";
 import {draw_screen, CANVAS_HEIGHT, CANVAS_WIDTH} from "./spectrum/screen";
-import {KEY_MAP} from "./spectrum/key_map";
+import {JOYSTICK_MAP, KEY_MAP} from "./spectrum/key_map";
 import {AudioOutput} from "./audio";
 
 const ROM_PATH = "/usr/lib/zx/48.rom";
@@ -35,6 +35,10 @@ export default {
 
         const audio_out = new AudioOutput();
 
+        const settings = {
+            joystick_mode: false as boolean,
+        };
+
         const wind = await process.create_window();
 
         wind.title =  "ZX";
@@ -52,27 +56,105 @@ export default {
 
         wind.dom.appendChild(canvas);
 
+        const status_messages = document.createElement("div");
+        status_messages.style.position = "absolute";
+        status_messages.style.top = "0";
+        status_messages.style.left = "0";
+        status_messages.style.display = "flex";
+        status_messages.style.flexDirection = "column";
+        status_messages.style.justifyContent = "flex-start";
+        status_messages.style.alignItems = "flex-start";
+        status_messages.style.gap = "0.5em";
+        status_messages.style.pointerEvents = "none";
+        status_messages.style.color = "yellow";
+        status_messages.style.padding = "1em";
+        status_messages.style.fontFamily = "monospace";
+        status_messages.style.fontSize = "1em";
+        status_messages.style.textShadow = "0 0 5px rgba(0, 0, 0, 0.5)";
+
+        wind.dom.appendChild(status_messages);
+
+        const show_status_message = (message: string) => {
+            const msg = document.createElement("span");
+            msg.textContent = message;
+            msg.style.transition = "opacity 2s";
+            msg.style.opacity = "1";
+
+            status_messages.appendChild(msg);
+
+            setTimeout(() => {
+                msg.style.opacity = "0";
+                setTimeout(() => {
+                    status_messages.removeChild(msg);
+                }, 2000);
+            }, 500);
+        };
+
+        const release_all_keys = () => {
+            machine.keyboard.release_all();
+            machine.joystick.release_all();
+        };
+
+        // presses or releases whatever a real key is mapped to, returning whether it was mapped to anything
+        const set_key = (code: string, pressed: boolean): boolean => {
+            const button = JOYSTICK_MAP[code];
+            if (settings.joystick_mode && button !== undefined) {
+                if (pressed) {
+                    machine.joystick.press(button);
+                } else {
+                    machine.joystick.release(button);
+                }
+
+                return true;
+            }
+
+            const keys = KEY_MAP[code];
+            if (!keys) {
+                return false;
+            }
+
+            for (const key of keys) {
+                if (pressed) {
+                    machine.keyboard.press(...key);
+                } else {
+                    machine.keyboard.release(...key);
+                }
+            }
+
+            return true;
+        };
+
         document.addEventListener("keydown", (e: KeyboardEvent) => {
             audio_out.resume();
 
-            const record = KEY_MAP[e.code];
-            if (record) {
+            if (e.code === "F2") {
                 e.preventDefault();
-                record.forEach(key => machine.keyboard.press(...key));
+
+                // holding it down would keep flipping it
+                if (!e.repeat) {
+                    settings.joystick_mode = !settings.joystick_mode;
+
+                    // anything held during the switch would get stuck
+                    release_all_keys();
+
+                    show_status_message(`Joystick mode ${settings.joystick_mode ? "enabled" : "disabled"}`);
+                }
+
+                return;
+            }
+
+            if (set_key(e.code, true)) {
+                e.preventDefault();
             }
         });
 
         document.addEventListener("keyup", (e: KeyboardEvent) => {
-            const record = KEY_MAP[e.code];
-            if (record) {
+            if (set_key(e.code, false)) {
                 e.preventDefault();
-                record.forEach(key => machine.keyboard.release(...key));
             }
         });
 
-        window.addEventListener("blur", (e) => {
-            machine.keyboard.release_all();
-        });
+        window.addEventListener("blur", release_all_keys);
 
         document.addEventListener("pointerdown", (e) => {
             audio_out.resume();

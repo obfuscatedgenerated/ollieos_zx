@@ -78,6 +78,10 @@ export class ZXSpectrum {
         return this.#bus.keyboard;
     }
 
+    get joystick() {
+        return this.#bus.joystick;
+    }
+
     get border() {
         return this.#bus.border;
     }

@@ -71,3 +71,13 @@ export const KEY_MAP: Record<string, readonly SpectrumKey[]> = {
     Equal: [SYMBOL_SHIFT, [6, 1]],
     Slash: [SYMBOL_SHIFT, [0, 4]],
 };
+
+// real keys (by event.code) to kempston joystick bits
+export const JOYSTICK_MAP: Record<string, number | undefined> = {
+    ArrowRight: 0,
+    ArrowLeft: 1,
+    ArrowDown: 2,
+    ArrowUp: 3,
+    Tab: 4, // fire
+    Space: 4, // fire
+};
