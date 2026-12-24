@@ -221,20 +221,21 @@ export default {
             if (format === "sna") {
                 machine.load_snapshot(program);
             } else if (format === "tap") {
-                const {blocks, title} = parse_tap(program);
+                const {blocks, header_name} = parse_tap(program);
 
                 machine.insert_tape(blocks);
-                wind.title = title ? `ZX - ${title}` : "ZX";
+                wind.title = header_name ? `ZX - ${header_name}` : "ZX";
             } else if (format === "tzx") {
-                const {blocks, uses_custom_loader, archive_info} = parse_tzx(program);
+                const {blocks, uses_custom_loader, archive_info, header_name} = parse_tzx(program);
                 if (uses_custom_loader) {
                     term.writeln(`Warning: file ${program_path} may use a custom loader (name: ${archive_info.loader || "unknown"}), which is not supported. Attempting load anyway.`);
                 }
 
                 machine.insert_tape(blocks);
 
-                if (archive_info.title) {
-                    wind.title = `ZX - ${archive_info.title}`;
+                const title = archive_info.title || header_name;
+                if (title) {
+                    wind.title = `ZX - ${title}`;
 
                     if (archive_info.publisher) {
                         wind.title += ` (${archive_info.publisher}`;

@@ -1,9 +1,6 @@
 export interface ParsedTape {
     blocks: Uint8Array[];
-}
-
-export interface ParsedTAP extends ParsedTape {
-    title: string | null;
+    header_name: string | null;
 }
 
 export interface ParsedTZX extends ParsedTape {
@@ -44,7 +41,7 @@ const get_header_name = (blocks: Uint8Array[]): string | null => {
 };
 
 // splits a .tap file into its blocks, without the 2 byte length in front of each
-export const parse_tap = (file: Uint8Array): ParsedTAP => {
+export const parse_tap = (file: Uint8Array): ParsedTape => {
     const blocks: Uint8Array[] = [];
 
     let offset = 0;
@@ -60,7 +57,7 @@ export const parse_tap = (file: Uint8Array): ParsedTAP => {
         offset = start + length;
     }
 
-    return {blocks, title: get_header_name(blocks)};
+    return {blocks, header_name: get_header_name(blocks)};
 };
 
 enum TZXBlock {
@@ -225,6 +222,7 @@ export const parse_tzx = (file: Uint8Array): ParsedTZX => {
 
     return {
         blocks,
+        header_name: get_header_name(blocks),
         uses_custom_loader,
         archive_info,
     };
