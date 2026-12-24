@@ -1,4 +1,4 @@
-import {Bus} from "../src/z80/bus";
+import {Bus} from "../src/chips/z80/bus";
 import {to_uint8, uint8} from "../src/types";
 
 export type PortAccess = [address: number, value: number, direction: "r" | "w"];

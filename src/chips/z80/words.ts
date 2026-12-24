@@ -1,5 +1,5 @@
 import {Bus} from "./bus";
-import {to_uint16, to_uint8, uint16} from "../types";
+import {to_uint16, to_uint8, uint16} from "../../types";
 
 // reads two bytes, low byte first
 export const read_word = (bus: Bus, address: uint16): uint16 => {

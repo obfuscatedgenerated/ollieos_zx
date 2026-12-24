@@ -1,4 +1,4 @@
-import type {uint16, uint8} from "../types";
+import type {uint16, uint8} from "../../types";
 
 export interface Bus {
     read_memory(address: uint16): uint8;

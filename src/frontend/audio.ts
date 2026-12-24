@@ -1,11 +1,16 @@
-import {SAMPLE_RATE} from "./spectrum/beeper";
-
 export class AudioOutput {
-    #context = new AudioContext({sampleRate: SAMPLE_RATE});
-    #volume = this.#context.createGain();
+    readonly #sample_rate: number;
+
+    readonly #context: AudioContext;
+    readonly #volume: GainNode;
+
     #next_time = 0;
 
-    constructor() {
+    constructor(sample_rate: number) {
+        this.#sample_rate = sample_rate;
+        this.#context = new AudioContext({sampleRate: sample_rate});
+
+        this.#volume = this.#context.createGain();
         this.#volume.connect(this.#context.destination);
         this.#volume.gain.value = 0.1;
     }
@@ -24,7 +29,7 @@ export class AudioOutput {
             return;
         }
 
-        const buffer = this.#context.createBuffer(1, samples.length, SAMPLE_RATE);
+        const buffer = this.#context.createBuffer(1, samples.length, this.#sample_rate);
         buffer.copyToChannel(samples, 0, 0);
 
         const source = this.#context.createBufferSource();

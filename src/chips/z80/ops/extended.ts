@@ -12,7 +12,7 @@ import {
 } from "../operands";
 import {read_word, write_word} from "../words";
 import {alu_add_pair_with_carry, alu_subtract, alu_subtract_pair_with_carry} from "../alu";
-import {InterruptMode, to_uint16, to_uint8, uint8} from "../../types";
+import {InterruptMode, to_uint16, to_uint8, uint8} from "../../../types";
 import {stack_pop} from "../stack";
 import {compute_parity_flag, compute_result_flags, Flag, get_flag} from "../flags";
 import {register_ext_blocks} from "./ext_blocks";

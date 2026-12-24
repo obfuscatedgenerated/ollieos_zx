@@ -1,6 +1,6 @@
 import {Z80State} from "./state";
 import {Bus} from "./bus";
-import {to_uint16, to_uint8, uint16, uint8} from "../types";
+import {to_uint16, to_uint8, uint16, uint8} from "../../types";
 
 // reads the byte at pc and moves past it
 export const fetch_byte = (state: Z80State, bus: Bus): uint8 => {

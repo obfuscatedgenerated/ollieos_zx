@@ -1,4 +1,4 @@
-import {create_state, interrupt, step} from "../z80";
+import {create_state, interrupt, step} from "../chips/z80";
 import {SpectrumBus} from "./bus";
 import {load_sna} from "./snapshot";
 import {CYCLES_PER_FRAME} from "./consts";

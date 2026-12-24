@@ -1,5 +1,5 @@
 import {Z80State} from "./state";
-import {BoolNum, to_uint8, uint16, uint8} from "../types";
+import {BoolNum, to_uint8, uint16, uint8} from "../../types";
 
 export enum Flag {
     CARRY = 0x01,

@@ -2,7 +2,7 @@ import {Z80State} from "./state";
 import {Bus} from "./bus";
 import {fetch_opcode, increment_r} from "./fetch";
 import {handle} from "./ops";
-import {InterruptMode, to_uint16, uint8} from "../types";
+import {InterruptMode, to_uint16, uint8} from "../../types";
 import {stack_push} from "./stack";
 import {read_word} from "./words";
 

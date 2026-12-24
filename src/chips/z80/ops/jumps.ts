@@ -4,7 +4,7 @@ import {OpHandler, register, register_range} from "./registry";
 import {get_high_index, get_pair, Pair} from "../operands";
 import {fetch_offset, fetch_word} from "../fetch";
 import {stack_pop, stack_push} from "../stack";
-import {to_uint16, to_uint8} from "../../types";
+import {to_uint16, to_uint8} from "../../../types";
 
 enum Condition {
     // not zero

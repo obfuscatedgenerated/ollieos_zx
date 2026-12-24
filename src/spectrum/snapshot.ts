@@ -1,4 +1,4 @@
-import {Z80State, stack_pop} from "../z80";
+import {Z80State, stack_pop} from "../chips/z80";
 import {RAM_SIZE, SpectrumBus} from "./bus";
 import {to_uint16, to_uint8} from "../types";
 

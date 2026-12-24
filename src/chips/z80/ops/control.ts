@@ -1,6 +1,6 @@
 import {OpHandler, register} from "./registry";
 import {fetch_byte} from "../fetch";
-import {to_uint16} from "../../types";
+import {to_uint16} from "../../../types";
 
 // writes A to a port (the port address is A as the high byte, then the next byte as the low byte)
 const output_a: OpHandler = (state, bus, opcode) => {

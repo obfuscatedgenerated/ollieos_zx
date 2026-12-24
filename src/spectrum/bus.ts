@@ -1,4 +1,4 @@
-import {Bus} from "../z80";
+import {Bus} from "../chips/z80";
 import {to_uint8, uint16, uint8} from "../types";
 import {SpectrumKeyboard} from "./keyboard";
 import {KempstonJoystick} from "./joystick";

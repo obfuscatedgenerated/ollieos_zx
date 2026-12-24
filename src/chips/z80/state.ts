@@ -1,4 +1,4 @@
-import {BoolNum, InterruptMode, to_uint16, to_uint8, uint16, uint8} from "../types";
+import {BoolNum, InterruptMode, to_uint16, to_uint8, uint16, uint8} from "../../types";
 
 export interface Z80State {
     // accumulator

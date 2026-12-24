@@ -1,6 +1,6 @@
 import {Z80State} from "../state";
 import {Bus} from "../bus";
-import {uint8} from "../../types";
+import {uint8} from "../../../types";
 import {fetch_opcode} from "../fetch";
 
 // runs one instruction and returns the clock cycles it took

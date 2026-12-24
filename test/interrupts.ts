@@ -1,7 +1,7 @@
 // the opcode tests never interrupt the cpu, so these cover it instead
 import assert from "node:assert/strict";
 import test from "node:test";
-import { create_state, interrupt, step, type Z80State } from "../src/z80";
+import { create_state, interrupt, step, type Z80State } from "../src/chips/z80";
 import { InterruptMode, to_uint16, to_uint8 } from "../src/types";
 import { TestBus } from "./bus";
 

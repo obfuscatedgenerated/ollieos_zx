@@ -1,7 +1,7 @@
 import {OpHandler, register} from "./registry";
 import {fetch_opcode} from "../fetch";
 import {get_high_index, get_low_index, get_operand, OPERAND_AT_HL, set_operand} from "../operands";
-import {to_uint8, uint8} from "../../types";
+import {to_uint8, uint8} from "../../../types";
 import {Z80State} from "../state";
 import {compute_parity_flag, compute_result_flags, Flag, get_flag} from "../flags";
 

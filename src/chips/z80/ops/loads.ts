@@ -11,7 +11,7 @@ import {
 } from "../operands";
 import {fetch_byte, fetch_word} from "../fetch";
 import {stack_pop, stack_push} from "../stack";
-import {to_uint8} from "../../types";
+import {to_uint8} from "../../../types";
 import {read_word, write_word} from "../words";
 
 // copies one register to another (either can be the memory at HL)

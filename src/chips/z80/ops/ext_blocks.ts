@@ -1,7 +1,7 @@
 import {Z80State} from "../state";
 import {Bus} from "../bus";
 import {OpHandler, OpTable} from "./registry";
-import {to_uint16, to_uint8, uint8} from "../../types";
+import {to_uint16, to_uint8, uint8} from "../../../types";
 import {get_pair, Pair, set_pair} from "../operands";
 import {compute_parity_flag, compute_result_flags, Flag, get_flag, has_flag} from "../flags";
 

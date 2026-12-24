@@ -1,5 +1,5 @@
 import {OpHandler, register} from "./registry";
-import {to_uint8} from "../../types";
+import {to_uint8} from "../../../types";
 import {Z80State} from "../state";
 import {compute_parity_flag, compute_result_flags, Flag, has_flag} from "../flags";
 

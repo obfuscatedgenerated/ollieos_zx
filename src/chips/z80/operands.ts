@@ -1,4 +1,4 @@
-import {to_uint16, to_uint8, uint16, uint8} from "../types";
+import {to_uint16, to_uint8, uint16, uint8} from "../../types";
 import {Z80State} from "./state";
 import {Bus} from "./bus";
 

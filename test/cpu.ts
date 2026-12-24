@@ -1,7 +1,7 @@
 // connects the z80 core to the tests. this is the only test file that knows about the core
 import type { TestBus } from "./bus";
-import {create_state} from "../src/z80/state";
-import {step} from "../src/z80/cpu";
+import {create_state} from "../src/chips/z80/state";
+import {step} from "../src/chips/z80/cpu";
 
 /**
  * Registers as the test data names them. Names ending in _ are the shadow pairs, as 16 bit values.

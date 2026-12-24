@@ -1,4 +1,4 @@
-import {BoolNum, to_uint16, to_uint8, uint16, uint8} from "../types";
+import {BoolNum, to_uint16, to_uint8, uint16, uint8} from "../../types";
 import {Z80State} from "./state";
 import {compute_pair_result_flags, compute_parity_flag, compute_result_flags, Flag, get_flag, has_flag} from "./flags";
 

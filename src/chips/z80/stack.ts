@@ -1,6 +1,6 @@
 import {Z80State} from "./state";
 import {Bus} from "./bus";
-import {to_uint16, to_uint8, uint16} from "../types";
+import {to_uint16, to_uint8, uint16} from "../../types";
 
 // the stack grows downwards, so the high byte goes first to leave the low byte at the lower address
 export const stack_push = (state: Z80State, bus: Bus, value: uint16): void => {

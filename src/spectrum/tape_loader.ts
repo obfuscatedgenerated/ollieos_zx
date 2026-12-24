@@ -1,4 +1,4 @@
-import {Bus, Flag, get_pair, has_flag, set_flag, Pair, set_pair, Z80State, clear_flag, stack_pop} from "../z80";
+import {Bus, Flag, get_pair, has_flag, set_flag, Pair, set_pair, Z80State, clear_flag, stack_pop} from "../chips/z80";
 import {Tape} from "./tape";
 import {SpectrumKeyboard} from "./keyboard";
 import {KEY_MAP} from "./key_map";
