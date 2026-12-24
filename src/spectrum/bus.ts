@@ -2,6 +2,7 @@ import {Bus} from "../chips/z80";
 import {to_uint8, uint16, uint8} from "../types";
 import {SpectrumKeyboard} from "./keyboard";
 import {KempstonJoystick} from "./joystick";
+import {AYChip} from "../chips/ay";
 
 export const ROM_SIZE = 0x4000;
 export const RAM_SIZE = 0xC000;
@@ -11,11 +12,15 @@ const is_ula_port = (address: uint16): boolean => (address & 1) === 0;
 
 const is_kempston_port = (address: uint16): boolean => (address & 0x20) === 0;
 
+const is_ay_select_port = (address: uint16): boolean => (address & 0xC002) === 0xC000;
+const is_ay_data_port = (address: uint16): boolean => (address & 0xC002) === 0x8000;
+
 export class SpectrumBus implements Bus {
     #memory = new Uint8Array(0x10000);
 
     readonly keyboard = new SpectrumKeyboard();
     readonly joystick = new KempstonJoystick();
+    readonly ay = new AYChip(16);
 
     border = 7;
     speaker_on = false;
@@ -62,13 +67,26 @@ export class SpectrumBus implements Bus {
             return to_uint8(this.joystick.read());
         }
 
+        if (is_ay_select_port(address)) {
+            return to_uint8(this.ay.read());
+        }
+
         return to_uint8(0xFF);
     }
 
     write_port(address: uint16, value: uint8): void {
+        // devices only check a few address bits, so more than one can answer the same write
         if (is_ula_port(address)) {
             this.border = value & 7;
-            this.speaker_on = (value & 0x10) !== 0
+            this.speaker_on = (value & 0x10) !== 0;
+        }
+
+        if (is_ay_select_port(address)) {
+            this.ay.select(value);
+        }
+
+        if (is_ay_data_port(address)) {
+            this.ay.write(value);
         }
     }
 

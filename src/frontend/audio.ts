@@ -12,7 +12,7 @@ export class AudioOutput {
 
         this.#volume = this.#context.createGain();
         this.#volume.connect(this.#context.destination);
-        this.#volume.gain.value = 0.1;
+        this.#volume.gain.value = 0.4;
     }
 
     play(samples: Float32Array<ArrayBuffer>) {

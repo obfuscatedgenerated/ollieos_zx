@@ -1,6 +1,6 @@
 import type { Program } from "ollieos/types";
 import {ZXSpectrum} from "../spectrum/machine";
-import {SAMPLE_RATE} from "../spectrum/beeper";
+import {SAMPLE_RATE} from "../spectrum/sampler";
 import {AudioOutput} from "./audio";
 import {create_display} from "./display";
 import {get_loader} from "./loaders";
@@ -72,7 +72,7 @@ export default {
         const stop_loop = start_loop(
             () => {
                 machine.run_frame();
-                audio_out.play(machine.take_beeper_samples());
+                audio_out.play(machine.take_samples());
             },
             () => draw(machine),
         );

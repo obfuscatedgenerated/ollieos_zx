@@ -1,0 +1,111 @@
+enum RegisterGroup {
+    // 2 per channel, low byte then high
+    TONE_PERIOD = 0,
+    NOISE_PERIOD = 6,
+    // turns tone and noise off per channel
+    MIXER = 7,
+    // 1 per channel
+    VOLUME = 8,
+    // low byte then high
+    ENVELOPE_PERIOD = 11,
+    ENVELOPE_SHAPE = 13,
+}
+
+// the bits each register actually has, games read them back to check there's a chip here
+const REGISTER_MASKS = [
+    0xFF, 0x0F, // channel A pitch, low byte then top 4 bits
+    0xFF, 0x0F, // channel B pitch
+    0xFF, 0x0F, // channel C pitch
+    0x1F, // noise pitch
+    0xFF, // mixer
+    0x1F, 0x1F, 0x1F, // volumes for A, B and C, bit 4 means use the envelope
+    0xFF, 0xFF, // envelope speed, low byte then high
+    0x0F, // envelope shape
+    0xFF, 0xFF, // io ports, not used for sound
+];
+
+// the 16 volume levels, which aren't evenly spaced
+const VOLUMES = [
+    0, 0.0137, 0.0205, 0.0291, 0.0423, 0.0618, 0.0847, 0.1369,
+    0.1691, 0.2647, 0.3527, 0.4499, 0.5704, 0.6873, 0.8482, 1,
+];
+
+interface AYTone {
+    counter: number;
+    outputting: boolean;
+}
+
+export class AYChip {
+    readonly #registers = new Uint8Array(16);
+    #selected_reg = 0;
+
+    #cycles = 0;
+    readonly #cycles_per_tick: number;
+
+    readonly #channels: [AYTone, AYTone, AYTone] = [
+        {counter: 0, outputting: false},
+        {counter: 0, outputting: false},
+        {counter: 0, outputting: false},
+    ];
+
+    constructor(cycles_per_tick: number) {
+        this.#cycles_per_tick = cycles_per_tick;
+    }
+
+    select(value: number) {
+        this.#selected_reg = value & 0x0F;
+    }
+
+    write(value: number) {
+        this.#registers[this.#selected_reg] = value & REGISTER_MASKS[this.#selected_reg];
+    }
+
+    read(): number {
+        return this.#registers[this.#selected_reg];
+    }
+
+    #tick() {
+        for (let channel_idx = 0; channel_idx < this.#channels.length; channel_idx++) {
+            const channel = this.#channels[channel_idx];
+
+            let period = this.#registers[channel_idx * 2] | (this.#registers[channel_idx * 2 + 1] << 8);
+            if (period === 0) {
+                period = 1;
+            }
+
+            const new_count = ++channel.counter;
+
+            if (new_count >= period) {
+                channel.counter = 0;
+                channel.outputting = !channel.outputting;
+            }
+        }
+    }
+
+    run(cycles: number) {
+        this.#cycles += cycles;
+
+        while (this.#cycles >= this.#cycles_per_tick) {
+            this.#cycles -= this.#cycles_per_tick;
+            this.#tick();
+        }
+    }
+
+    get_level(): number {
+        let sum = 0;
+
+        for (let channel_idx = 0; channel_idx < this.#channels.length; channel_idx++) {
+            const channel_disabled = this.#registers[RegisterGroup.MIXER] & (1 << channel_idx);
+            const channel_on = channel_disabled !== 0 || this.#channels[channel_idx].outputting;
+
+            if (!channel_on) {
+                continue;
+            }
+
+            const volume = VOLUMES[this.#registers[RegisterGroup.VOLUME + channel_idx] & 0x0F];
+            sum += volume;
+        }
+
+        return sum / this.#channels.length;
+    }
+}
