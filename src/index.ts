@@ -3,6 +3,7 @@ import {ZXSpectrum} from "./spectrum/machine";
 import {draw_screen, CANVAS_HEIGHT, CANVAS_WIDTH} from "./spectrum/screen";
 import {JOYSTICK_MAP, KEY_MAP} from "./spectrum/key_map";
 import {AudioOutput} from "./audio";
+import {parse_tap, parse_tzx} from "./spectrum/tape_formats";
 
 const ROM_PATH = "/usr/lib/zx/48.rom";
 
@@ -15,7 +16,7 @@ export default {
     description: "ZX Spectrum emulator",
     usage_suffix: "[snapshot/tape]",
     arg_descriptions: {
-        "snapshot/tape": "Optional .sna format snapshot or .tap format tape file to load on startup",
+        "snapshot/tape": "Optional .sna format snapshot or .tap/.tzx format tape file to load on startup",
     },
     compat: "3.0.0",
     needs_dom: true,
@@ -209,8 +210,10 @@ export default {
                 format = "sna";
             } else if (program_path.toLowerCase().endsWith(".tap")) {
                 format = "tap";
+            } else if (program_path.toLowerCase().endsWith(".tzx")) {
+                format = "tzx";
             } else {
-                term.writeln(`File ${program_path} is not a .sna or .tap file`);
+                term.writeln(`File ${program_path} is not a .sna, .tap, or .tzx file`);
                 return 1;
             }
 
@@ -218,7 +221,14 @@ export default {
             if (format === "sna") {
                 machine.load_snapshot(program);
             } else if (format === "tap") {
-                machine.insert_tape(program);
+                machine.insert_tape(parse_tap(program));
+            } else if (format === "tzx") {
+                const {blocks, uses_custom_loader} = parse_tzx(program);
+                if (uses_custom_loader) {
+                    term.writeln(`Warning: file ${program_path} may use a custom loader, which is not supported. Attempting load anyway.`);
+                }
+
+                machine.insert_tape(blocks);
             }
         }
 

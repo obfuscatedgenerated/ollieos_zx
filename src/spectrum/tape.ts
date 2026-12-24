@@ -1,18 +1,9 @@
 export class Tape {
-    #blocks: Uint8Array[] = [];
+    readonly #blocks: Uint8Array[] = [];
     #position = 0;
 
-    readonly #length: number;
-
-    constructor(file: Uint8Array) {
-        this.#length = file.length;
-
-        let offset = 0;
-        while (offset < file.length) {
-            const length = file[offset] | (file[offset + 1] << 8);
-            this.#blocks.push(file.subarray(offset + 2, offset + 2 + length));
-            offset += length + 2;
-        }
+    constructor(blocks: Uint8Array[]) {
+        this.#blocks = blocks;
     }
 
     next_block(): Uint8Array | null {
@@ -30,7 +21,7 @@ export class Tape {
     }
 
     get length(): number {
-        return this.#length;
+        return this.#blocks.length;
     }
 
     get position(): number {

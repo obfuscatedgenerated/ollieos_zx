@@ -57,8 +57,8 @@ export class ZXSpectrum {
         this.#extra_cycles = 0;
     }
 
-    insert_tape(file: Uint8Array) {
-        this.#tape = new Tape(file);
+    insert_tape(blocks: Uint8Array[]) {
+        this.#tape = new Tape(blocks);
         this.#tape_inserted_at = this.#frame_count;
     }
 
