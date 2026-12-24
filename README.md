@@ -50,6 +50,17 @@ RUN
 
 `PRINT` is `P`, `GO TO` is `G` and `RUN` is `R`. Press Escape to stop it.
 
+### Joystick
+
+Press `F2` to turn on the Kempston joystick, then pick Kempston in the game's menu:
+
+| Keys       | Joystick   |
+|------------|------------|
+| Arrow keys | Directions |
+| Space, Tab | Fire       |
+
+While it's on, those keys only control the joystick. Press `F2` again to turn them back into normal keys.
+
 ## Development
 
 ```
